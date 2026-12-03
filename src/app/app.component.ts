@@ -1,5 +1,5 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, NgZone, OnInit, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
@@ -528,12 +528,15 @@ export class AppComponent implements OnInit {
   readonly fiscalFeature = inject(FiscalFeatureService);
   readonly deliveryFeature = inject(DeliveryFeatureService);
   private readonly pixFeature = inject(PixFeatureService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly zone = inject(NgZone);
 
   showSettings = false;
   debtorsCount = 0;
 
   ngOnInit(): void {
     this.seoService.init();
+    if (!isPlatformBrowser(this.platformId)) return;
     this.analytics.init();
     this.loadDebtorsCount();
     this.saleService.debtsChanged.subscribe(() => this.loadDebtorsCount());
@@ -556,7 +559,7 @@ export class AppComponent implements OnInit {
       if (!this.authService.isLoggedIn() || this.isPublicRoute() || document.visibilityState !== 'visible') return;
       this.authService.checkSession().subscribe({ error: () => {} });
     };
-    interval(30000).subscribe(check);
+    this.zone.runOutsideAngular(() => interval(30000).subscribe(() => this.zone.run(check)));
     document.addEventListener('visibilitychange', check);
   }
 

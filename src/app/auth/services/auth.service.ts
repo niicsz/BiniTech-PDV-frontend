@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, BehaviorSubject } from 'rxjs';
@@ -16,6 +17,7 @@ import {
 export class AuthService {
 
   private readonly authUrl = '/api/auth';
+  private readonly storage: Storage | null = isPlatformBrowser(inject(PLATFORM_ID)) ? localStorage : null;
   private loggedIn$ = new BehaviorSubject<boolean>(this.hasToken());
 
   constructor(private http: HttpClient, private router: Router) {}
@@ -86,7 +88,7 @@ export class AuthService {
   }
 
   refreshToken(): Observable<AuthResponse> {
-    const refreshToken = localStorage.getItem('refreshToken');
+    const refreshToken = this.storage?.getItem('refreshToken') ?? null;
     if (!refreshToken) {
       console.warn('[AuthService] Refresh token não encontrado, realizando logout');
       this.logout();
@@ -114,25 +116,25 @@ export class AuthService {
         error: () => console.warn('[AuthService] Erro ao invalidar token no servidor')
       });
     }
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('username');
-    localStorage.removeItem('role');
-    localStorage.removeItem('tenantId');
+    this.storage?.removeItem('accessToken');
+    this.storage?.removeItem('refreshToken');
+    this.storage?.removeItem('username');
+    this.storage?.removeItem('role');
+    this.storage?.removeItem('tenantId');
     this.loggedIn$.next(false);
     this.router.navigate(['/login'], reason ? { queryParams: { sessao: 'encerrada' } } : {});
   }
 
   getToken(): string | null {
-    return localStorage.getItem('accessToken');
+    return this.storage?.getItem('accessToken') ?? null;
   }
 
   getRole(): string | null {
-    return localStorage.getItem('role');
+    return this.storage?.getItem('role') ?? null;
   }
 
   getUsername(): string | null {
-    return localStorage.getItem('username');
+    return this.storage?.getItem('username') ?? null;
   }
 
   getUserId(): string | null {
@@ -182,24 +184,24 @@ export class AuthService {
   }
 
   getTenantId(): string | null {
-    return localStorage.getItem('tenantId');
+    return this.storage?.getItem('tenantId') ?? null;
   }
 
   private storeAuth(res: AuthResponse): void {
-    localStorage.setItem('accessToken', res.accessToken);
-    localStorage.setItem('refreshToken', res.refreshToken);
-    localStorage.setItem('username', res.username);
-    localStorage.setItem('role', res.role);
+    this.storage?.setItem('accessToken', res.accessToken);
+    this.storage?.setItem('refreshToken', res.refreshToken);
+    this.storage?.setItem('username', res.username);
+    this.storage?.setItem('role', res.role);
     if (res.tenantId) {
-      localStorage.setItem('tenantId', res.tenantId);
+      this.storage?.setItem('tenantId', res.tenantId);
     } else {
-      localStorage.removeItem('tenantId');
+      this.storage?.removeItem('tenantId');
     }
     this.loggedIn$.next(true);
     console.debug('[AuthService] Dados de autenticação armazenados para:', res.username);
   }
 
   private hasToken(): boolean {
-    return !!localStorage.getItem('accessToken');
+    return !!this.storage?.getItem('accessToken');
   }
 }

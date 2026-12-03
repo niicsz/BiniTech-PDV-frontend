@@ -1,0 +1,31 @@
+# BiniTech PDV
+
+> Sistema de ponto de venda online (PDV na nuvem) para mercadinhos, padarias e lojas de bairro no Brasil. Reúne frente de caixa, controle de estoque, crediário (fiado), delivery com pedidos pelo WhatsApp, relatórios de lucro e emissão opcional de NFC-e direto na SEFAZ. Funciona no navegador, sem instalar nada. Planos de R$ 99 a R$ 349 por mês, com vendas ilimitadas e teste grátis de 7 dias.
+
+## Produto
+
+- [Página inicial](https://www.binitechpdv.com.br/): recursos, planos e perguntas frequentes
+- [Preços](https://www.binitechpdv.com.br/precos.md): planos Starter, Pro e Enterprise, limites e regras de cobrança
+- [Sobre nós](https://www.binitechpdv.com.br/sobre-nos)
+- [Criar conta](https://www.binitechpdv.com.br/signup): teste grátis de 7 dias, sem cartão
+
+## Recursos
+
+- Frente de caixa: venda por código de barras ou busca, pagamento dividido entre dinheiro (com troco automático), Pix, cartão de crédito, cartão de débito e fiado, cupom de 48 colunas para impressora matricial ou térmica
+- Controle de estoque: baixa automática a cada venda, alerta de produtos em falta, NCM e CFOP por produto
+- Importação de produtos: arquivo CSV, XLSX ou XLS com até 50 mil produtos, revisados na tela antes de salvar
+- Crediário: registro de vendas fiadas e acompanhamento de quem deve
+- Delivery: cardápio online da loja; o pedido chega no WhatsApp e, ao ser concluído, vira venda no caixa com baixa no estoque
+- NFC-e opcional: emitida com o certificado A1 da loja direto na SEFAZ, com CPF na nota e contingência offline; quem vende como pessoa física pode deixar desligada
+- Relatórios: faturamento, custo e lucro por período, com comprovante e nota de cada venda
+- Equipe: um acesso por operador, com permissões definidas pelo administrador
+- Segurança: login com verificação em duas etapas por app autenticador e backup automático na nuvem
+
+## Contato
+
+- WhatsApp: +55 11 95871-0404
+
+## Políticas
+
+- [Termos de uso](https://www.binitechpdv.com.br/termos)
+- [Política de privacidade](https://www.binitechpdv.com.br/privacidade)

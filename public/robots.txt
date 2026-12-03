@@ -4,8 +4,6 @@ Allow: /
 Allow: /sobre-nos
 Allow: /termos
 Allow: /privacidade
-Allow: /signup
-Allow: /login
 
 # Área autenticada — não indexar
 Disallow: /pdv

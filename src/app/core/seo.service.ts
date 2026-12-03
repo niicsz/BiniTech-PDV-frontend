@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { Router, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { filter, map, mergeMap } from 'rxjs/operators';
@@ -26,6 +27,7 @@ export class SeoService {
   private readonly meta = inject(Meta);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly document = inject(DOCUMENT);
 
   init(): void {
     this.applyCurrentRoute();
@@ -97,30 +99,30 @@ export class SeoService {
   }
 
   private setLinkCanonical(href: string): void {
-    let link: HTMLLinkElement | null = document.querySelector('link[rel="canonical"]');
+    let link: HTMLLinkElement | null = this.document.querySelector('link[rel="canonical"]');
     if (!link) {
-      link = document.createElement('link');
+      link = this.document.createElement('link');
       link.setAttribute('rel', 'canonical');
-      document.head.appendChild(link);
+      this.document.head.appendChild(link);
     }
     link.setAttribute('href', href);
   }
 
   private setStructuredData(data?: Record<string, unknown> | Array<Record<string, unknown>>): void {
     const scriptId = 'route-seo-json-ld';
-    const existing = document.getElementById(scriptId);
+    const existing = this.document.getElementById(scriptId);
 
     if (!data) {
       existing?.remove();
       return;
     }
 
-    const script = (existing ?? document.createElement('script')) as HTMLScriptElement;
+    const script = (existing ?? this.document.createElement('script')) as HTMLScriptElement;
     script.id = scriptId;
     script.type = 'application/ld+json';
     script.textContent = JSON.stringify(data);
     if (!existing) {
-      document.head.appendChild(script);
+      this.document.head.appendChild(script);
     }
   }
 }

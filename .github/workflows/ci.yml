@@ -35,6 +35,9 @@ jobs:
       - name: Test session refresh
         run: npm run test:auth
 
+      - name: Test public routes
+        run: npm run test:rotas
+
   docker:
     name: Docker Build
     runs-on: ubuntu-latest

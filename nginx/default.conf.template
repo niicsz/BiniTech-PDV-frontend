@@ -5,6 +5,10 @@ server {
     root   /usr/share/nginx/html;
     index  index.html;
 
+    charset       utf-8;
+    charset_types text/plain text/markdown application/xml;
+    error_page    404 /index.csr.html;
+
     include /etc/nginx/conf.d/security-headers.inc;
 
     gzip            on;
@@ -30,6 +34,14 @@ server {
         try_files $uri =404;
     }
 
+    location = /precos.md {
+        include /etc/nginx/conf.d/security-headers.inc;
+        types { }
+        default_type text/markdown;
+        add_header Cache-Control "public, max-age=86400";
+        try_files $uri =404;
+    }
+
     location = /site.webmanifest {
         include /etc/nginx/conf.d/security-headers.inc;
         default_type application/manifest+json;
@@ -44,7 +56,11 @@ server {
         add_header  Cache-Control "public, immutable";
     }
 
+    location ~ ^/(?:signup|login|forgot-password|reset-password|pdv|comandas|products|sales-report|cash-sessions|debtors|admin|users|pix|fiscal|delivery|pedir|register|change-password|security|billing)(?:/|$) {
+        try_files /index.csr.html =404;
+    }
+
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files $uri $uri/index.html =404;
     }
 }
