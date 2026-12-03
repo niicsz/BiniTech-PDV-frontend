@@ -1,4 +1,5 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { AnalyticsService } from '../../core/analytics.service';
 
 export interface ThemeColors {
@@ -18,6 +19,7 @@ export class ThemeService {
   private analytics = inject(AnalyticsService);
 
   constructor() {
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
     this.loadTheme();
     this.loadColors();
   }
