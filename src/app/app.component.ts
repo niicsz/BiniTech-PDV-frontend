@@ -148,7 +148,7 @@ import { BillingService } from './billing.service';
     @if (!isStorefront()) {
     <a
       class="help-chat"
-      href="https://wa.me/5511958710404?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20com%20o%20BiniTech%20PDV."
+      href="https://wa.me/5511921829979?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20com%20o%20BiniTech%20PDV."
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Precisa de ajuda? Falar pelo WhatsApp">
