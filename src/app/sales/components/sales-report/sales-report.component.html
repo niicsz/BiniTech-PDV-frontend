@@ -12,6 +12,20 @@
     </a>
   </div>
 
+  <div class="report-tabs" role="tablist" aria-label="Visões do relatório">
+    <button type="button" role="tab" class="report-tab" [class.report-tab-active]="tab === 'sales'"
+            [attr.aria-selected]="tab === 'sales'" (click)="showTab('sales')">
+      <mat-icon>receipt_long</mat-icon> Vendas
+    </button>
+    <button type="button" role="tab" class="report-tab" [class.report-tab-active]="tab === 'products'"
+            [attr.aria-selected]="tab === 'products'" (click)="showTab('products')">
+      <mat-icon>inventory_2</mat-icon> Saída por produto
+    </button>
+  </div>
+
+  <app-product-outflow *ngIf="productsTabOpened" [hidden]="tab !== 'products'"></app-product-outflow>
+
+  <ng-container *ngIf="tab === 'sales'">
   <div class="filters-card">
     <div class="filter-actions">
       <button mat-flat-button [class.filter-active]="filterMode === 'today'"
@@ -196,6 +210,7 @@
       </table>
     </div>
   </div>
+  </ng-container>
 </div>
 
 <div class="receipt-overlay" *ngIf="selectedSale">
