@@ -1,0 +1,68 @@
+<div class="outflow">
+  <div class="filters-card">
+    <form class="period-filter" (ngSubmit)="load()">
+      <mat-form-field appearance="outline" class="date-field">
+        <mat-label>De</mat-label>
+        <input matInput type="date" name="startDate" [(ngModel)]="startDate" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="date-field">
+        <mat-label>Até</mat-label>
+        <input matInput type="date" name="endDate" [(ngModel)]="endDate" />
+      </mat-form-field>
+      <button mat-flat-button color="primary" type="submit" class="filter-btn" [disabled]="loading">
+        <mat-icon>search</mat-icon> Filtrar
+      </button>
+      <button mat-stroked-button type="button" class="filter-btn export-btn"
+              [disabled]="loading || rows.length === 0" (click)="exportCsv()">
+        <mat-icon>download</mat-icon> Exportar CSV
+      </button>
+    </form>
+    <p class="period-hint">Até {{ maxDays }} dias por consulta. Quantidade e valor já descontam devoluções e descontos.</p>
+    <p class="period-error" *ngIf="error" role="alert">{{ error }}</p>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header">
+      <mat-icon>inventory_2</mat-icon>
+      <span>Saída por produto</span>
+      <span class="table-count">{{ rows.length }} produto(s)</span>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th class="text-right">Quantidade</th>
+            <th class="text-right">Preço médio</th>
+            <th class="text-right">Valor total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of rows; let odd = odd" [class.row-stripe]="odd">
+            <td>{{ row.productDescription || 'Produto sem nome' }}</td>
+            <td class="text-right col-number">{{ row.quantity }}</td>
+            <td class="text-right col-number">R$ {{ row.averagePrice | number:'1.2-2' }}</td>
+            <td class="text-right col-amount">R$ {{ row.totalAmount | number:'1.2-2' }}</td>
+          </tr>
+          <tr *ngIf="loading">
+            <td colspan="4" class="empty-state">Carregando...</td>
+          </tr>
+          <tr *ngIf="!loading && loaded && rows.length === 0 && !error">
+            <td colspan="4" class="empty-state">
+              <mat-icon class="empty-icon">search_off</mat-icon>
+              <p>Nenhum produto vendido no período selecionado</p>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot *ngIf="!loading && rows.length > 0">
+          <tr>
+            <td>Total</td>
+            <td class="text-right col-number">{{ totalQuantity }}</td>
+            <td></td>
+            <td class="text-right col-amount">R$ {{ totalAmount | number:'1.2-2' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
