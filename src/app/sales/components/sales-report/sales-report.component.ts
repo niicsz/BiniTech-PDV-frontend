@@ -18,6 +18,7 @@ import {
 import { FiscalFeatureService } from '../../../fiscal/fiscal-feature.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { MatrixReceiptComponent } from '../../../shared/receipt/matrix-receipt.component';
+import { ProductOutflowComponent } from '../product-outflow/product-outflow.component';
 import { buildReturnReceipt, buildSaleReceipt, netSubtotal, printMatrix } from '../../../shared/receipt/matrix-receipt';
 import {
   REFUND_LABELS, hasOpenCrediario, netAmount, netCost, returnedQuantity, round2, saleStatus,
@@ -43,7 +44,7 @@ interface ProductRanking {
   imports: [
     CommonModule, FormsModule, RouterLink,
     MatCardModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatChipsModule, MatrixReceiptComponent
+    MatFormFieldModule, MatInputModule, MatChipsModule, MatrixReceiptComponent, ProductOutflowComponent
   ],
   templateUrl: './sales-report.component.html',
   styleUrls: ['./sales-report.component.scss']
@@ -78,6 +79,8 @@ export class SalesReportComponent implements OnInit {
   fiscalReturns: Record<string, FiscalReturnDocument> = {};
   fiscalReturnBusy: string | null = null;
 
+  tab: 'sales' | 'products' = 'sales';
+  productsTabOpened = false;
   sales: SaleDTO[] = [];
   filterMode: 'today' | 'period' = 'today';
   startDate = '';
@@ -94,6 +97,11 @@ export class SalesReportComponent implements OnInit {
   ngOnInit(): void {
     this.fiscalFeature.ensureLoaded().subscribe((enabled) => (this.fiscalEnabled = enabled));
     this.loadToday();
+  }
+
+  showTab(tab: 'sales' | 'products'): void {
+    this.tab = tab;
+    if (tab === 'products') this.productsTabOpened = true;
   }
 
   loadToday(): void {

@@ -77,6 +77,14 @@ export interface CreateSaleReturnDTO {
   restock: boolean;
 }
 
+export interface ProductSalesSummaryDTO {
+  productId?: string;
+  productDescription?: string;
+  quantity?: number;
+  totalAmount?: number;
+  averagePrice?: number;
+}
+
 export interface SaleItemDTO {
   productId?: string;
   productDescription?: string;

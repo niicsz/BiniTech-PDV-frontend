@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, Subject, tap } from 'rxjs';
-import { SaleDTO, CreateSaleDTO, CreateSaleReturnDTO } from '../../shared/models/api.models';
+import { SaleDTO, CreateSaleDTO, CreateSaleReturnDTO, ProductSalesSummaryDTO } from '../../shared/models/api.models';
 
 @Injectable({ providedIn: 'root' })
 export class SaleService {
@@ -42,6 +42,16 @@ export class SaleService {
       .set('endDate', endDate);
     return this.http.get<SaleDTO[]>(this.baseUrl, { params }).pipe(
       tap(sales => console.info('[SaleService] Vendas por período carregadas:', sales.length))
+    );
+  }
+
+  productsSummary(startDate: string, endDate: string): Observable<ProductSalesSummaryDTO[]> {
+    console.info('[SaleService] Saída por produto no período:', startDate, 'a', endDate);
+    const params = new HttpParams()
+      .set('startDate', startDate)
+      .set('endDate', endDate);
+    return this.http.get<ProductSalesSummaryDTO[]>(`${this.baseUrl}/products-summary`, { params }).pipe(
+      tap(rows => console.info('[SaleService] Saída por produto carregada:', rows.length, 'produto(s)'))
     );
   }
 
