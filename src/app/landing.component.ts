@@ -1,4 +1,4 @@
-import { Component, DestroyRef, afterNextRender, inject } from '@angular/core';
+import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -6,12 +6,22 @@ import { FAQ_ITEMS } from './core/seo-content';
 import { ThemeService } from './shared/services/theme.service';
 import { AnalyticsService } from './core/analytics.service';
 import { LandingDemoComponent } from './landing-demo.component';
+import { CycleSwitchComponent } from './shared/cycle-switch.component';
+import {
+  BillingCycle,
+  EXTRA_USER_MONTHLY_PRICE,
+  FREE_MONTHS,
+  PLAN_MONTHLY_PRICE,
+  brl,
+  monthlyEquivalent,
+  yearlyPrice,
+} from './core/plans';
 
 
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatIconModule, LandingDemoComponent],
+  imports: [CommonModule, RouterLink, MatIconModule, LandingDemoComponent, CycleSwitchComponent],
   template: `
     <div class="lp">
 
@@ -169,21 +179,33 @@ import { LandingDemoComponent } from './landing-demo.component';
           <span class="kicker">[ planos ]</span>
           <h2>Preço justo,<br /> sem surpresa</h2>
           <p>Escolha o tamanho da sua operação. Todos os planos têm caixa, estoque, NFC-e opcional
-            e segurança em dois fatores. Pague a mensalidade no cartão ou no Pix.</p>
+            e segurança em dois fatores. Pague por mês ou por ano, no cartão ou no Pix.</p>
         </div>
         <div class="promo-strip reveal" role="note">
           <mat-icon>local_offer</mat-icon>
-          <span><b>Planos novos:</b> vendas ilimitadas em todos, até 15&times; mais produtos e o Pro <b>R$ 50 mais barato</b>.</span>
+          <span><b>Novo plano anual:</b> pague 10 meses e use 12. Vendas ilimitadas em todos os planos e o Pro <b>R$ 50 mais barato</b>.</span>
+        </div>
+        <div class="cycle-row reveal">
+          <app-cycle-switch [cycle]="cycle()" (picked)="setCycle($event)"></app-cycle-switch>
         </div>
         <div class="plan-grid">
           <article class="plan reveal" *ngFor="let p of plans; let i = index"
                    [class.featured]="p.featured" [style.animation-delay]="(i * 0.08) + 's'">
-            <div class="plan-badge" *ngIf="p.featured">{{ p.oldPrice ? 'Mais popular · R$ ' + (p.oldPrice - p.price) + ' off' : 'Mais popular' }}</div>
+            <div class="plan-badge" *ngIf="p.featured">{{ badge(p) }}</div>
             <h3>{{ p.name }}</h3>
-            <div class="was-price" *ngIf="p.oldPrice">de <s>R$ {{ p.oldPrice }}</s> por</div>
-            <div class="plan-price">
-              <span class="cur">R$</span><span class="num">{{ p.price }}</span><span class="per">/mês</span>
-            </div>
+            @if (cycle() === 'YEARLY') {
+              <div class="was-price">de <s>R$ {{ brl(p.price * 12) }}</s> por</div>
+              <div class="plan-price">
+                <span class="cur">R$</span><span class="num">{{ brl(yearly(p.price)) }}</span><span class="per">/ano</span>
+              </div>
+              <p class="cycle-note">equivale a R$ {{ brl(equivalent(p.price)) }}/mês, cobrado uma vez por ano</p>
+            } @else {
+              <div class="was-price" *ngIf="p.oldPrice">de <s>R$ {{ p.oldPrice }}</s> por</div>
+              <div class="plan-price">
+                <span class="cur">R$</span><span class="num">{{ p.price }}</span><span class="per">/mês</span>
+              </div>
+              <p class="cycle-note">ou R$ {{ brl(yearly(p.price)) }} no anual, com {{ freeMonths }} meses grátis</p>
+            }
             <div class="plan-rule"></div>
             <ul>
               <li *ngFor="let up of p.upgrades" class="upgrade">
@@ -193,17 +215,19 @@ import { LandingDemoComponent } from './landing-demo.component';
               <li *ngFor="let item of p.items"><mat-icon>check</mat-icon> {{ item }}</li>
             </ul>
             <a class="btn plan-cta" [class.btn-solid]="p.featured" [class.btn-outline]="!p.featured"
-               routerLink="/signup" (click)="trackCta('plans', p.name)">
+               routerLink="/signup" [queryParams]="cycle() === 'YEARLY' ? { ciclo: 'anual' } : null"
+               (click)="trackCta('plans', p.name)">
               Assinar {{ p.name }}
             </a>
           </article>
         </div>
         <ul class="plan-notes reveal">
           <li><mat-icon>badge</mat-icon><span><b>Operador</b> é quem usa o caixa. O administrador da loja não conta no limite.</span></li>
-          <li><mat-icon>person_add</mat-icon><span><b>Precisa de mais gente?</b> Usuário adicional por R$ 30/mês, em qualquer plano, na mesma fatura.</span></li>
+          <li><mat-icon>person_add</mat-icon><span><b>Precisa de mais gente?</b> Usuário adicional por R$ {{ extraUser }}/mês (R$ {{ brl(yearly(extraUser)) }}/ano no anual), em qualquer plano, na mesma fatura.</span></li>
           <li><mat-icon>inventory_2</mat-icon><span><b>Chegou ao limite de produtos?</b> Inative os que não vende mais ou mude de plano. Não cobramos por produto ou venda a mais.</span></li>
           <li><mat-icon>card_giftcard</mat-icon><span><b>7 dias grátis:</b> use tudo sem cartão a partir da aprovação da conta. Depois, assine para continuar.</span></li>
-          <li><mat-icon>swap_horiz</mat-icon><span><b>Sem fidelidade:</b> troque de plano ou cancele quando quiser, direto em Assinatura. Sem taxa de adesão.</span></li>
+          <li><mat-icon>event_available</mat-icon><span><b>Plano anual:</b> pague 10 mensalidades e use 12 meses. No cartão renova a cada 12 meses; no Pix você paga o ano de uma vez.</span></li>
+          <li><mat-icon>swap_horiz</mat-icon><span><b>Sem fidelidade no mensal:</b> troque de plano ou cancele quando quiser, direto em Assinatura. Sem taxa de adesão.</span></li>
         </ul>
       </section>
 
@@ -507,6 +531,9 @@ import { LandingDemoComponent } from './landing-demo.component';
       padding:12px 18px; border:2px dashed var(--vermillion); border-radius:3px; background:var(--paper-2); color:var(--ink); font-size:15px; }
     .promo-strip mat-icon{ color:var(--vermillion); flex-shrink:0; }
     .promo-strip b{ color:var(--vermillion); }
+    .cycle-row{ display:flex; justify-content:center; margin:34px 0 -12px; }
+    .cycle-note{ font-family:'Spline Sans Mono',monospace; font-size:12.5px; color:var(--ink-3); margin:6px 0 0; }
+    .plan.featured .cycle-note{ color:#d9cfbf; }
     .was-price{ font-family:'Spline Sans Mono',monospace; font-size:13px; color:var(--ink-3); margin:-4px 0 2px; }
     .was-price s{ text-decoration-color:var(--vermillion); text-decoration-thickness:2px; }
     .plan.featured .was-price{ color:#d9cfbf; }
@@ -647,7 +674,31 @@ export class LandingComponent {
   }
 
   trackCta(position: string, plan?: string): void {
-    this.analytics.track('landing_cta', plan ? { position, plan } : { position });
+    this.analytics.track(
+      'landing_cta',
+      plan ? { position, plan, billing_cycle: this.cycle().toLowerCase() } : { position },
+    );
+  }
+
+  readonly cycle = signal<BillingCycle>('MONTHLY');
+  readonly freeMonths = FREE_MONTHS;
+  readonly extraUser = EXTRA_USER_MONTHLY_PRICE;
+  readonly brl = brl;
+  readonly yearly = yearlyPrice;
+
+  setCycle(cycle: BillingCycle): void {
+    if (this.cycle() === cycle) return;
+    this.cycle.set(cycle);
+    this.analytics.track('pricing_cycle_toggled', { billing_cycle: cycle.toLowerCase() });
+  }
+
+  equivalent(monthly: number): number {
+    return monthlyEquivalent(yearlyPrice(monthly));
+  }
+
+  badge(plan: { price: number; oldPrice: number | null }): string {
+    if (this.cycle() === 'YEARLY') return `Mais popular · ${FREE_MONTHS} meses grátis`;
+    return plan.oldPrice ? `Mais popular · R$ ${plan.oldPrice - plan.price} off` : 'Mais popular';
   }
 
   onFaqToggle(event: Event, index: number): void {
@@ -672,17 +723,17 @@ export class LandingComponent {
 
   plans = [
     {
-      name: 'Starter', price: 99, oldPrice: null as number | null, featured: false,
+      name: 'Starter', price: PLAN_MONTHLY_PRICE['starter'], oldPrice: null as number | null, featured: false,
       upgrades: [{ was: 'Até 300 vendas/mês', now: 'Vendas ilimitadas' }, { was: 'Até 200 produtos', now: 'Até 3.000 produtos' }],
       items: ['1 operador de caixa', 'Relatórios essenciais'],
     },
     {
-      name: 'Pro', price: 149, oldPrice: 199 as number | null, featured: true,
+      name: 'Pro', price: PLAN_MONTHLY_PRICE['pro'], oldPrice: 199 as number | null, featured: true,
       upgrades: [{ was: 'Até 1.000 vendas/mês', now: 'Vendas ilimitadas' }, { was: 'Até 500 produtos', now: 'Até 10.000 produtos' }],
       items: ['3 operadores de caixa', 'Crediário e devedores', 'Suporte prioritário'],
     },
     {
-      name: 'Enterprise', price: 349, oldPrice: null as number | null, featured: false,
+      name: 'Enterprise', price: PLAN_MONTHLY_PRICE['enterprise'], oldPrice: null as number | null, featured: false,
       upgrades: [{ was: 'Até 5.000 vendas/mês', now: 'Vendas ilimitadas' }, { was: 'Até 2.000 produtos', now: 'Produtos ilimitados' }],
       items: ['10 operadores de caixa', 'Todos os recursos'],
     },

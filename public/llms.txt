@@ -1,11 +1,11 @@
 # BiniTech PDV
 
-> Sistema de ponto de venda online (PDV na nuvem) para mercadinhos, padarias e lojas de bairro no Brasil. Reúne frente de caixa, controle de estoque, crediário (fiado), delivery com pedidos pelo WhatsApp, relatórios de lucro e emissão opcional de NFC-e direto na SEFAZ. Funciona no navegador, sem instalar nada. Planos de R$ 99 a R$ 349 por mês, com vendas ilimitadas e teste grátis de 7 dias.
+> Sistema de ponto de venda online (PDV na nuvem) para mercadinhos, padarias e lojas de bairro no Brasil. Reúne frente de caixa, controle de estoque, crediário (fiado), delivery com pedidos pelo WhatsApp, relatórios de lucro e emissão opcional de NFC-e direto na SEFAZ. Funciona no navegador, sem instalar nada. Planos de R$ 99 a R$ 349 por mês, ou no anual com 2 meses grátis (R$ 990 a R$ 3.490 por ano), com vendas ilimitadas e teste grátis de 7 dias.
 
 ## Produto
 
 - [Página inicial](https://www.binitechpdv.com.br/): recursos, planos e perguntas frequentes
-- [Preços](https://www.binitechpdv.com.br/precos.md): planos Starter, Pro e Enterprise, limites e regras de cobrança
+- [Preços](https://www.binitechpdv.com.br/precos.md): planos Starter, Pro e Enterprise, mensal ou anual, limites e regras de cobrança
 - [Sobre nós](https://www.binitechpdv.com.br/sobre-nos)
 - [Criar conta](https://www.binitechpdv.com.br/signup): teste grátis de 7 dias, sem cartão
 
