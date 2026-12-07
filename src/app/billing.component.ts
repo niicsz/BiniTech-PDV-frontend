@@ -9,7 +9,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { BillingService, InvoiceDTO, PlanOverviewDTO, SubscriptionDTO } from './billing.service';
 import { AnalyticsService } from './core/analytics.service';
 import { MetaPixelService } from './core/meta-pixel.service';
-import { PlanPickerComponent } from './plan-picker.component';
+import { PlanPickerComponent, isTrustedCheckout } from './plan-picker.component';
 import { BillingCycle, PLAN_MONTHLY_PRICE, yearlyPrice } from './core/plans';
 
 const PLAN_LABELS: Record<string, string> = {
@@ -400,9 +400,7 @@ export class BillingComponent implements OnInit {
     });
     this.analytics.setSession('checkout_pending', this.planTier());
     this.billingService.getCheckoutUrl().subscribe({
-      next: ({ url }) => {
-        window.location.href = url;
-      },
+      next: ({ url }) => this.redirect(url),
       error: (error: HttpErrorResponse) => {
         this.paying.set(false);
         this.analytics.setSession('checkout_pending', null);
@@ -424,9 +422,7 @@ export class BillingComponent implements OnInit {
     });
     this.analytics.setSession('checkout_pending', this.planTier());
     this.billingService.getPixCheckoutUrl().subscribe({
-      next: ({ url }) => {
-        window.location.href = url;
-      },
+      next: ({ url }) => this.redirect(url),
       error: (error: HttpErrorResponse) => {
         this.payingPix.set(false);
         this.analytics.setSession('checkout_pending', null);
@@ -437,6 +433,18 @@ export class BillingComponent implements OnInit {
         );
       },
     });
+  }
+
+  private redirect(url: string): void {
+    if (isTrustedCheckout(url)) {
+      window.location.href = url;
+      return;
+    }
+    this.paying.set(false);
+    this.payingPix.set(false);
+    this.managing.set(false);
+    this.analytics.setSession('checkout_pending', null);
+    this.snackBar.open('Link de pagamento inválido. Entre em contato com o suporte.', 'OK', { duration: 7000 });
   }
 
   pixButtonLabel(): string {
@@ -451,9 +459,7 @@ export class BillingComponent implements OnInit {
     this.managing.set(true);
     this.analytics.track('manage_subscription_opened', { plan: this.planTier() || 'unknown' });
     this.billingService.getPortalUrl().subscribe({
-      next: ({ url }) => {
-        window.location.href = url;
-      },
+      next: ({ url }) => this.redirect(url),
       error: (error: HttpErrorResponse) => {
         this.managing.set(false);
         this.snackBar.open(

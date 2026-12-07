@@ -16,6 +16,7 @@ export interface CreateTenantRequest {
   fbp?: string;
   fbc?: string;
   sourceUrl?: string;
+  billingCycle?: 'MONTHLY' | 'YEARLY';
 }
 
 export interface SignupResponse {

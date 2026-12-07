@@ -15,7 +15,6 @@ import { AnalyticsService } from './core/analytics.service';
 import { TERMS_VERSION } from './core/legal';
 import { AuthService } from './auth/services/auth.service';
 import { MetaPixelService } from './core/meta-pixel.service';
-import { BillingService } from './billing.service';
 import {
   BillingCycle,
   FREE_MONTHS,
@@ -175,7 +174,6 @@ export class SignupComponent {
 
   private authService = inject(AuthService);
   private metaPixel = inject(MetaPixelService);
-  private billing = inject(BillingService);
   private route = inject(ActivatedRoute);
   readonly freeMonths = FREE_MONTHS;
 
@@ -205,8 +203,7 @@ export class SignupComponent {
     this.errorMessage = '';
     const { name, billingEmail, password, phone, website, planId, cycle } = this.form.getRawValue();
     const billingCycle = cycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
-    const monthly = PLAN_MONTHLY_PRICE[planId!] ?? 0;
-    const value = billingCycle === 'YEARLY' ? yearlyPrice(monthly) : monthly;
+    const value = PLAN_MONTHLY_PRICE[planId!] ?? 0;
     const adsConsent = this.metaPixel.active;
     const eventId = this.metaPixel.newEventId();
     this.tenantService
@@ -223,7 +220,8 @@ export class SignupComponent {
         eventId: adsConsent ? eventId : undefined,
         fbp: adsConsent ? this.metaPixel.cookie('_fbp') : undefined,
         fbc: adsConsent ? this.metaPixel.cookie('_fbc') : undefined,
-        sourceUrl: adsConsent ? window.location.origin + window.location.pathname : undefined
+        sourceUrl: adsConsent ? window.location.origin + window.location.pathname : undefined,
+        billingCycle
       })
       .subscribe({
         next: (result) => {
@@ -235,7 +233,7 @@ export class SignupComponent {
             return;
           }
           this.authService.login(result.username, password!).subscribe({
-            next: () => this.afterLogin(billingCycle),
+            next: () => this.router.navigate(['/pdv'], { queryParams: { bemvindo: 1 } }),
             error: () => this.router.navigate(['/login']),
           });
         },
@@ -252,14 +250,5 @@ export class SignupComponent {
     return this.form.get('cycle')?.value === 'YEARLY'
       ? `R$ ${brl(yearlyPrice(monthly))}/ano`
       : `R$ ${brl(monthly)}/mês`;
-  }
-
-  private afterLogin(cycle: BillingCycle): void {
-    const welcome = () => this.router.navigate(['/pdv'], { queryParams: { bemvindo: 1 } });
-    if (cycle !== 'YEARLY') {
-      welcome();
-      return;
-    }
-    this.billing.changeCycle(cycle).subscribe({ next: welcome, error: welcome });
   }
 }
