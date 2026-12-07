@@ -277,7 +277,11 @@ export class BillingComponent implements OnInit {
 
   canPayWithPix = computed(() => {
     const sub = this.subscription();
-    return !this.isFree() && !(sub?.billingType === 'CREDIT_CARD' && sub.status === 'ACTIVE');
+    return (
+      !this.isFree() &&
+      !this.overview()?.changesAvailableFrom &&
+      !(sub?.billingType === 'CREDIT_CARD' && sub.status === 'ACTIVE')
+    );
   });
 
   ngOnInit(): void {
