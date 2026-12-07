@@ -131,6 +131,21 @@
             <input matInput [(ngModel)]="form.csosn" name="csosn" maxlength="3" inputmode="numeric" placeholder="Padrão: 102" />
             <mat-icon matPrefix>receipt_long</mat-icon>
           </mat-form-field>
+          <mat-form-field appearance="outline" *ngIf="fiscalEnabled()">
+            <mat-label>Atividade no Simples (cAtivSN)</mat-label>
+            <mat-select [(ngModel)]="form.simplesActivity" name="simplesActivity">
+              <mat-option value="">Padrão da loja</mat-option>
+              <mat-option *ngFor="let activity of simplesActivities" [value]="activity.value">{{ activity.label }}</mat-option>
+            </mat-select>
+            <mat-icon matPrefix>receipt_long</mat-icon>
+            <mat-hint>Reforma tributária: IBS e CBS a partir de 2027.</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline" *ngIf="fiscalEnabled()">
+            <mat-label>cClassTrib (IBS e CBS)</mat-label>
+            <input matInput [(ngModel)]="form.classTrib" name="classTrib" maxlength="6" inputmode="numeric" placeholder="Padrão da loja" />
+            <mat-icon matPrefix>receipt_long</mat-icon>
+            <mat-hint>6 dígitos. Vazio usa o padrão da loja.</mat-hint>
+          </mat-form-field>
           <div class="delivery-toggle" *ngIf="deliveryAvailable()">
             <mat-slide-toggle [(ngModel)]="form.deliveryVisible" name="deliveryVisible">Mostrar no delivery</mat-slide-toggle>
             <span>Aparece no cardápio online da loja.</span>

@@ -10,6 +10,8 @@ export interface ProductDTO {
   ncm?: string | null;
   cfop?: string | null;
   csosn?: string | null;
+  classTrib?: string | null;
+  simplesActivity?: string | null;
   deliveryVisible?: boolean;
   imageUrl?: string | null;
   userId?: string;
@@ -25,6 +27,8 @@ export interface CreateProductDTO {
   ncm?: string | null;
   cfop?: string | null;
   csosn?: string | null;
+  classTrib?: string | null;
+  simplesActivity?: string | null;
   active?: boolean;
   deliveryVisible?: boolean;
 }
