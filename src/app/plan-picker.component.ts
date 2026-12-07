@@ -288,8 +288,13 @@ export class PlanPickerComponent implements OnInit {
     }
     request.subscribe({
       next: (overview) => {
-        if (overview.checkoutUrl && isTrustedCheckout(overview.checkoutUrl)) {
-          window.location.href = overview.checkoutUrl;
+        if (overview.checkoutUrl) {
+          if (isTrustedCheckout(overview.checkoutUrl)) {
+            window.location.href = overview.checkoutUrl;
+            return;
+          }
+          this.saving.set(false);
+          this.snackBar.open('Link de pagamento inválido. Entre em contato com o suporte.', 'OK', { duration: 7000 });
           return;
         }
         this.saving.set(false);
