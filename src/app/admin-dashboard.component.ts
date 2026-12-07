@@ -8,19 +8,13 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialogModule, MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { AdminService, TenantDTO, TenantUserDTO, PaymentMethod } from './admin.service';
+import { PLAN_MONTHLY_PRICE } from './core/plans';
 
 const PLAN_LABELS: Record<string, string> = {
   starter: 'Starter',
   pro: 'Pro',
   enterprise: 'Enterprise',
   free: 'Cortesia',
-};
-
-const PLAN_MRR: Record<string, number> = {
-  starter: 99,
-  pro: 149,
-  enterprise: 349,
-  free: 0,
 };
 
 const PLAN_OPERATOR_LIMIT: Record<string, number> = {
@@ -289,7 +283,7 @@ export class AdminDashboardComponent implements OnInit {
   mrr = computed(() =>
     this.tenants()
       .filter(t => t.status === 'ACTIVE')
-      .reduce((sum, t) => sum + (PLAN_MRR[t.planId] ?? 0), 0)
+      .reduce((sum, t) => sum + (PLAN_MONTHLY_PRICE[t.planId] ?? 0), 0)
   );
 
   ngOnInit(): void {

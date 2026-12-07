@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { BillingCycle } from './core/plans';
 
 export interface SubscriptionDTO {
   id: string;
@@ -9,6 +10,7 @@ export interface SubscriptionDTO {
   asaasCustomerId: string | null;
   planTier: string;
   billingType: string | null;
+  cycle?: BillingCycle;
   status: string;
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
@@ -46,6 +48,7 @@ export interface PlanOptionDTO {
   maxSalesPerMonth: number | null;
   maxOperators: number;
   price: number;
+  yearlyPrice: number;
 }
 
 export interface PlanOverviewDTO {
@@ -60,6 +63,12 @@ export interface PlanOverviewDTO {
   trialEndsAt: string | null;
   paid: boolean;
   checkoutUrl?: string | null;
+  billingCycle: BillingCycle;
+  yearlyAmount: number;
+  extraUserYearlyPrice: number;
+  yearlyMonthsCharged: number;
+  paidUntil: string | null;
+  changesAvailableFrom: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -93,6 +102,10 @@ export class BillingService {
 
   setExtraUsers(quantity: number): Observable<PlanOverviewDTO> {
     return this.http.put<PlanOverviewDTO>(`${this.base}/extra-users`, { quantity });
+  }
+
+  changeCycle(cycle: BillingCycle): Observable<PlanOverviewDTO> {
+    return this.http.put<PlanOverviewDTO>(`${this.base}/cycle`, { cycle });
   }
 
   getPortalUrl(): Observable<UrlDTO> {

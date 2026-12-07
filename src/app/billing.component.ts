@@ -10,19 +10,13 @@ import { BillingService, InvoiceDTO, PlanOverviewDTO, SubscriptionDTO } from './
 import { AnalyticsService } from './core/analytics.service';
 import { MetaPixelService } from './core/meta-pixel.service';
 import { PlanPickerComponent } from './plan-picker.component';
+import { BillingCycle, PLAN_MONTHLY_PRICE, yearlyPrice } from './core/plans';
 
 const PLAN_LABELS: Record<string, string> = {
   starter: 'Starter',
   pro: 'Pro',
   enterprise: 'Enterprise',
   free: 'Cortesia',
-};
-
-const PLAN_PRICE: Record<string, number> = {
-  starter: 99,
-  pro: 149,
-  enterprise: 349,
-  free: 0,
 };
 
 const SUB_STATUS_LABEL: Record<string, string> = {
@@ -76,7 +70,7 @@ const INVOICE_STATUS_LABEL: Record<string, string> = {
           <div class="sub-main">
             <div>
               <span class="plan-name">Plano {{ planLabel() }}</span>
-              <span class="plan-price" *ngIf="!isFree()">R$ {{ planPrice() | number:'1.2-2' }}<small>/mês</small></span>
+              <span class="plan-price" *ngIf="!isFree()">R$ {{ planPrice() | number:'1.2-2' }}<small>{{ cycle() === 'YEARLY' ? '/ano' : '/mês' }}</small></span>
               <span class="plan-price" *ngIf="isFree()">Grátis<small>vitalício</small></span>
             </div>
             <span class="badge" [class]="'st-' + (subscription()?.status || 'NONE')">
@@ -91,7 +85,7 @@ const INVOICE_STATUS_LABEL: Record<string, string> = {
             </div>
             <div class="meta-item" *ngIf="s.billingType">
               <span class="meta-lbl">Forma de pagamento</span>
-              <span class="meta-val">{{ s.billingType === 'PIX' ? 'Pix (mensal)' : 'Cartão de crédito' }}</span>
+              <span class="meta-val">{{ s.billingType === 'PIX' ? 'Pix' : 'Cartão de crédito' }} ({{ s.cycle === 'YEARLY' ? 'anual' : 'mensal' }})</span>
             </div>
             <div class="meta-item">
               <span class="meta-lbl">Último pagamento</span>
@@ -104,7 +98,7 @@ const INVOICE_STATUS_LABEL: Record<string, string> = {
           </div>
 
           <ng-container *ngIf="!isFree()">
-            <button mat-flat-button color="primary" class="pay-btn" (click)="pay()" [disabled]="paying()">
+            <button mat-flat-button color="primary" class="pay-btn" *ngIf="canPayWithCard()" (click)="pay()" [disabled]="paying()">
               <mat-spinner *ngIf="paying()" diameter="20"></mat-spinner>
               <mat-icon *ngIf="!paying()">credit_card</mat-icon>
               {{ payButtonLabel() }}
@@ -115,8 +109,9 @@ const INVOICE_STATUS_LABEL: Record<string, string> = {
               {{ pixButtonLabel() }}
             </button>
             <p class="pay-hint">
-              O pagamento é feito no Asaas, em ambiente seguro. No cartão de crédito, a assinatura renova sozinha todo mês.
-              No Pix, você paga 30 dias por vez e o acesso é liberado assim que o Pix é confirmado.<br>
+              O pagamento é feito no Asaas, em ambiente seguro. No cartão de crédito, a assinatura renova sozinha todo mês
+              ou, no anual, a cada 12 meses. No Pix, você paga 30 dias ou 12 meses por vez e o acesso é liberado assim que
+              o Pix é confirmado. Escolha mensal ou anual em Plano e usuários.<br>
               Se não conseguir pagar, entre em contato com o suporte.
             </p>
             <button mat-stroked-button class="manage-btn" *ngIf="canManage()" (click)="managePortal()" [disabled]="managing()">
@@ -214,7 +209,7 @@ export class BillingComponent implements OnInit {
   paying = signal(false);
   managing = signal(false);
   payingPix = signal(false);
-  monthly = signal<number | null>(null);
+  overview = signal<PlanOverviewDTO | null>(null);
   trialEndsAt = signal<string | null>(null);
   paid = signal(false);
 
@@ -228,7 +223,7 @@ export class BillingComponent implements OnInit {
   });
 
   onPlanLoaded(overview: PlanOverviewDTO): void {
-    this.monthly.set(overview.monthlyAmount);
+    this.overview.set(overview);
     this.trialEndsAt.set(overview.trialEndsAt);
     this.paid.set(overview.paid);
   }
@@ -270,6 +265,15 @@ export class BillingComponent implements OnInit {
   });
 
   isPixPlan = computed(() => this.subscription()?.billingType === 'PIX');
+
+  cycle = computed<BillingCycle>(
+    () => this.overview()?.billingCycle ?? this.subscription()?.cycle ?? 'MONTHLY',
+  );
+
+  canPayWithCard = computed(() => {
+    const sub = this.subscription();
+    return !(sub?.billingType === 'CREDIT_CARD' && sub.status === 'ACTIVE' && !!sub.asaasSubscriptionId);
+  });
 
   canPayWithPix = computed(() => {
     const sub = this.subscription();
@@ -333,19 +337,30 @@ export class BillingComponent implements OnInit {
     if (this.checkoutReturned) {
       this.checkoutReturned = false;
       this.analytics.setSession('checkout_pending', null);
-      const price = PLAN_PRICE[plan] ?? 0;
+      const cycle = sub.cycle ?? 'MONTHLY';
+      const price = this.paidAmount(plan, cycle);
       this.analytics.track('purchase', {
         transaction_id: `${sub.id}-${sub.currentPeriodStart ?? sub.updatedAt}`,
         value: price,
         currency: 'BRL',
-        items: [{ item_id: plan, item_name: PLAN_LABELS[plan] ?? plan, price, quantity: 1 }],
+        billing_cycle: cycle.toLowerCase(),
+        items: [{ item_id: plan, item_name: PLAN_LABELS[plan] ?? plan, item_variant: cycle.toLowerCase(), price, quantity: 1 }],
       });
       this.metaPixel.track(
         'Purchase',
-        { currency: 'BRL', value: this.monthly() ?? price, content_name: plan },
+        { currency: 'BRL', value: price, content_name: plan },
         `${sub.id}-${sub.currentPeriodStart ?? sub.updatedAt}`,
       );
     }
+  }
+
+  private paidAmount(plan: string, cycle: BillingCycle): number {
+    const overview = this.overview();
+    if (overview) {
+      return cycle === 'YEARLY' ? overview.yearlyAmount : overview.monthlyAmount;
+    }
+    const monthly = PLAN_MONTHLY_PRICE[plan] ?? 0;
+    return cycle === 'YEARLY' ? yearlyPrice(monthly) : monthly;
   }
 
   private trackPlanExcess(invoices: InvoiceDTO[]): void {
@@ -379,7 +394,10 @@ export class BillingComponent implements OnInit {
 
   pay(): void {
     this.paying.set(true);
-    this.analytics.track('begin_checkout', { plan: this.planTier() || 'unknown' });
+    this.analytics.track('begin_checkout', {
+      plan: this.planTier() || 'unknown',
+      billing_cycle: this.cycle().toLowerCase(),
+    });
     this.analytics.setSession('checkout_pending', this.planTier());
     this.billingService.getCheckoutUrl().subscribe({
       next: ({ url }) => {
@@ -399,7 +417,11 @@ export class BillingComponent implements OnInit {
 
   payWithPix(): void {
     this.payingPix.set(true);
-    this.analytics.track('begin_checkout', { plan: this.planTier() || 'unknown', payment_type: 'pix' });
+    this.analytics.track('begin_checkout', {
+      plan: this.planTier() || 'unknown',
+      payment_type: 'pix',
+      billing_cycle: this.cycle().toLowerCase(),
+    });
     this.analytics.setSession('checkout_pending', this.planTier());
     this.billingService.getPixCheckoutUrl().subscribe({
       next: ({ url }) => {
@@ -418,9 +440,11 @@ export class BillingComponent implements OnInit {
   }
 
   pixButtonLabel(): string {
-    return this.isPixPlan() && this.subscription()?.status === 'ACTIVE'
-      ? 'Pagar o próximo mês com Pix'
-      : 'Pagar com Pix';
+    const yearly = this.cycle() === 'YEARLY';
+    if (this.isPixPlan() && this.subscription()?.status === 'ACTIVE') {
+      return yearly ? 'Pagar os próximos 12 meses com Pix' : 'Pagar o próximo mês com Pix';
+    }
+    return yearly ? 'Pagar o ano com Pix' : 'Pagar com Pix';
   }
 
   managePortal(): void {
@@ -446,7 +470,7 @@ export class BillingComponent implements OnInit {
   }
 
   planPrice(): number {
-    return this.monthly() ?? PLAN_PRICE[this.planTier()] ?? 0;
+    return this.paidAmount(this.planTier(), this.cycle());
   }
 
   onPlanChanged(overview: PlanOverviewDTO): void {
@@ -464,7 +488,8 @@ export class BillingComponent implements OnInit {
   }
 
   payButtonLabel(): string {
-    return this.isBlocked() ? 'Regularizar com cartão' : 'Assinar com cartão de crédito';
+    if (this.isBlocked()) return 'Regularizar com cartão';
+    return this.cycle() === 'YEARLY' ? 'Assinar o anual no cartão de crédito' : 'Assinar com cartão de crédito';
   }
 
   alertMessage(): string {

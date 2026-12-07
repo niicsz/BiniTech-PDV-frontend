@@ -1,3 +1,7 @@
+import { FREE_MONTHS, PLAN_MONTHLY_PRICE, YEARLY_MONTHS_CHARGED, brl, yearlyPrice } from './plans';
+
+const annual = (plan: string): string => `R$ ${brl(yearlyPrice(PLAN_MONTHLY_PRICE[plan]))}/ano`;
+
 export const FAQ_ITEMS = [
   {
     q: 'O que é um sistema PDV online?',
@@ -37,7 +41,11 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Quanto custa o BiniTech PDV?',
-    a: 'Starter R$ 99/mês (1 operador de caixa, até 3.000 produtos), Pro R$ 149/mês (3 operadores, até 10.000 produtos) e Enterprise R$ 349/mês (10 operadores, produtos ilimitados). Todos têm vendas ilimitadas. Paga no cartão, que renova sozinho todo mês, ou no Pix, 30 dias por vez.',
+    a: `Starter R$ ${PLAN_MONTHLY_PRICE['starter']}/mês (1 operador de caixa, até 3.000 produtos), Pro R$ ${PLAN_MONTHLY_PRICE['pro']}/mês (3 operadores, até 10.000 produtos) e Enterprise R$ ${PLAN_MONTHLY_PRICE['enterprise']}/mês (10 operadores, produtos ilimitados). Todos têm vendas ilimitadas. No anual, com ${FREE_MONTHS} meses grátis: Starter ${annual('starter')}, Pro ${annual('pro')} e Enterprise ${annual('enterprise')}. Paga no cartão, que renova sozinho, ou no Pix, 30 dias ou 12 meses por vez.`,
+  },
+  {
+    q: 'Tem desconto no plano anual?',
+    a: `Sim. No anual você paga ${YEARLY_MONTHS_CHARGED} mensalidades e usa 12 meses, inclusive os usuários adicionais. No cartão, a assinatura anual renova sozinha a cada 12 meses; no Pix, você paga o ano de uma vez. Com o anual pago, a troca de plano, de usuários adicionais ou de volta para o mensal fica liberada nos 30 dias antes da renovação.`,
   },
   {
     q: 'Posso ter mais operadores do que o meu plano permite?',
@@ -49,7 +57,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Posso mudar de plano ou cancelar?',
-    a: 'Sim, sem fidelidade e sem taxa de adesão. A troca de plano é feita em Assinatura: os novos limites valem na hora e o novo valor entra na próxima cobrança. O cancelamento vale ao fim do período já pago.',
+    a: 'Sim, sem taxa de adesão e, no mensal, sem fidelidade. A troca de plano é feita em Assinatura. No cartão, o novo valor é cobrado na hora, um novo período começa e a assinatura anterior é encerrada; no Pix, os novos limites valem na hora e o novo valor entra no próximo pagamento. O cancelamento vale ao fim do período já pago.',
   },
   {
     q: 'O BiniTech PDV tem delivery?',

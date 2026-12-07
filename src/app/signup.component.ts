@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -15,8 +15,16 @@ import { AnalyticsService } from './core/analytics.service';
 import { TERMS_VERSION } from './core/legal';
 import { AuthService } from './auth/services/auth.service';
 import { MetaPixelService } from './core/meta-pixel.service';
+import { BillingService } from './billing.service';
+import {
+  BillingCycle,
+  FREE_MONTHS,
+  PLAN_MONTHLY_PRICE,
+  brl,
+  parseCycle,
+  yearlyPrice,
+} from './core/plans';
 
-const PLAN_VALUE: Record<string, number> = { starter: 99, pro: 149, enterprise: 349 };
 import { TenantPublicService } from './tenant-public.service';
 
 @Component({
@@ -85,11 +93,20 @@ import { TenantPublicService } from './tenant-public.service';
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>Plano</mat-label>
             <mat-select formControlName="planId">
-              <mat-option value="starter">Starter — R$ 99/mês · 1 operador · 3.000 produtos</mat-option>
-              <mat-option value="pro">Pro — R$ 149/mês · 3 operadores · 10.000 produtos</mat-option>
-              <mat-option value="enterprise">Enterprise — R$ 349/mês · 10 operadores · produtos ilimitados</mat-option>
+              <mat-option value="starter">Starter — {{ price('starter') }} · 1 operador · 3.000 produtos</mat-option>
+              <mat-option value="pro">Pro — {{ price('pro') }} · 3 operadores · 10.000 produtos</mat-option>
+              <mat-option value="enterprise">Enterprise — {{ price('enterprise') }} · 10 operadores · produtos ilimitados</mat-option>
             </mat-select>
             <mat-hint>7 dias grátis, sem cartão. Vendas ilimitadas em todos. Dá para mudar de plano depois.</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Cobrança depois do teste</mat-label>
+            <mat-select formControlName="cycle">
+              <mat-option value="MONTHLY">Mensal</mat-option>
+              <mat-option value="YEARLY">Anual — {{ freeMonths }} meses grátis</mat-option>
+            </mat-select>
+            <mat-hint>Nada é cobrado no teste. Dá para trocar em Assinatura antes de pagar.</mat-hint>
           </mat-form-field>
 
           <mat-checkbox formControlName="acceptTerms" class="accept-terms">
@@ -158,6 +175,9 @@ export class SignupComponent {
 
   private authService = inject(AuthService);
   private metaPixel = inject(MetaPixelService);
+  private billing = inject(BillingService);
+  private route = inject(ActivatedRoute);
+  readonly freeMonths = FREE_MONTHS;
 
   loading = false;
   errorMessage = '';
@@ -170,6 +190,7 @@ export class SignupComponent {
     phone: ['', [Validators.required, Validators.pattern(/^[0-9 ()+-]{10,20}$/)]],
     website: [''],
     planId: ['pro', Validators.required],
+    cycle: [parseCycle(this.route.snapshot.queryParamMap.get('ciclo')) as BillingCycle, Validators.required],
     acceptTerms: [false, Validators.requiredTrue]
   });
 
@@ -182,7 +203,10 @@ export class SignupComponent {
     }
     this.loading = true;
     this.errorMessage = '';
-    const { name, billingEmail, password, phone, website, planId } = this.form.getRawValue();
+    const { name, billingEmail, password, phone, website, planId, cycle } = this.form.getRawValue();
+    const billingCycle = cycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
+    const monthly = PLAN_MONTHLY_PRICE[planId!] ?? 0;
+    const value = billingCycle === 'YEARLY' ? yearlyPrice(monthly) : monthly;
     const adsConsent = this.metaPixel.active;
     const eventId = this.metaPixel.newEventId();
     this.tenantService
@@ -203,15 +227,15 @@ export class SignupComponent {
       })
       .subscribe({
         next: (result) => {
-          this.analytics.track('sign_up', { method: 'form', plan: planId! });
+          this.analytics.track('sign_up', { method: 'form', plan: planId!, billing_cycle: billingCycle.toLowerCase() });
           this.metaPixel.track('CompleteRegistration', { content_name: planId! }, eventId);
-          this.metaPixel.track('StartTrial', { currency: 'BRL', value: PLAN_VALUE[planId!] ?? 0 }, `${eventId}-trial`);
+          this.metaPixel.track('StartTrial', { currency: 'BRL', value }, `${eventId}-trial`);
           if (!result.active || !result.username) {
             this.router.navigate(['/signup/success']);
             return;
           }
           this.authService.login(result.username, password!).subscribe({
-            next: () => this.router.navigate(['/pdv'], { queryParams: { bemvindo: 1 } }),
+            next: () => this.afterLogin(billingCycle),
             error: () => this.router.navigate(['/login']),
           });
         },
@@ -221,5 +245,21 @@ export class SignupComponent {
           this.errorMessage = err?.error?.message || 'Não foi possível concluir o cadastro. Tente novamente.';
         }
       });
+  }
+
+  price(plan: string): string {
+    const monthly = PLAN_MONTHLY_PRICE[plan] ?? 0;
+    return this.form.get('cycle')?.value === 'YEARLY'
+      ? `R$ ${brl(yearlyPrice(monthly))}/ano`
+      : `R$ ${brl(monthly)}/mês`;
+  }
+
+  private afterLogin(cycle: BillingCycle): void {
+    const welcome = () => this.router.navigate(['/pdv'], { queryParams: { bemvindo: 1 } });
+    if (cycle !== 'YEARLY') {
+      welcome();
+      return;
+    }
+    this.billing.changeCycle(cycle).subscribe({ next: welcome, error: welcome });
   }
 }
