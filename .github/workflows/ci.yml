@@ -38,6 +38,9 @@ jobs:
       - name: Test public routes
         run: npm run test:rotas
 
+      - name: Test Simples settings
+        run: npm run test:simples
+
   docker:
     name: Docker Build
     runs-on: ubuntu-latest

@@ -339,6 +339,7 @@
         <span class="nfce-box-status">{{ nfceLoading ? 'Consultando...' : nfceLabel() }}</span>
       </div>
       <span class="nfce-key" *ngIf="nfce?.chave && canPrintNfce">{{ nfce?.chave }}</span>
+      <p class="nfce-warning" *ngIf="nfce?.simplesWarning">{{ nfce?.simplesWarning }}</p>
       <div class="receipt-dialog-actions" *ngIf="!nfceLoading">
         <button mat-stroked-button *ngIf="canIssueNfce" (click)="issueNfce()" [disabled]="nfceBusy">
           <mat-icon>send</mat-icon>
