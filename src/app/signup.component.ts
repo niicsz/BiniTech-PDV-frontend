@@ -20,7 +20,9 @@ import {
   FREE_MONTHS,
   PLAN_MONTHLY_PRICE,
   brl,
+  cycleSummary,
   parseCycle,
+  yearlyLinkNotice,
   yearlyPrice,
 } from './core/plans';
 
@@ -89,7 +91,7 @@ import { TenantPublicService } from './tenant-public.service';
             <label>Site <input formControlName="website" tabindex="-1" autocomplete="off" /></label>
           </div>
 
-          <mat-form-field appearance="outline" class="full-width">
+          <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
             <mat-label>Plano</mat-label>
             <mat-select formControlName="planId">
               <mat-option value="starter">Starter — {{ price('starter') }} · 1 operador · 3.000 produtos</mat-option>
@@ -99,7 +101,7 @@ import { TenantPublicService } from './tenant-public.service';
             <mat-hint>7 dias grátis, sem cartão. Vendas ilimitadas em todos. Dá para mudar de plano depois.</mat-hint>
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="full-width">
+          <mat-form-field appearance="outline" class="full-width cycle-field" subscriptSizing="dynamic">
             <mat-label>Cobrança depois do teste</mat-label>
             <mat-select formControlName="cycle">
               <mat-option value="MONTHLY">Mensal</mat-option>
@@ -107,6 +109,16 @@ import { TenantPublicService } from './tenant-public.service';
             </mat-select>
             <mat-hint>Nada é cobrado no teste. Dá para trocar em Assinatura antes de pagar.</mat-hint>
           </mat-form-field>
+
+          @if (cycleFromLink && form.get('cycle')?.value === 'YEARLY') {
+            <div class="link-notice" role="status">
+              <mat-icon>event_available</mat-icon>
+              <span>
+                {{ linkNotice() }} Prefere mensal?
+                <button type="button" class="link-btn" (click)="useMonthly()">Trocar para mensal</button>
+              </span>
+            </div>
+          }
 
           <mat-checkbox formControlName="acceptTerms" class="accept-terms">
             Li e aceito os <a routerLink="/termos" target="_blank">Termos de uso</a> e estou ciente da
@@ -119,6 +131,8 @@ import { TenantPublicService } from './tenant-public.service';
           <div *ngIf="errorMessage" class="error-message">
             <mat-icon>error</mat-icon>{{ errorMessage }}
           </div>
+
+          <p class="summary" aria-live="polite"><mat-icon>receipt_long</mat-icon><span>{{ summary() }}</span></p>
 
           <button mat-flat-button color="primary" type="submit" [disabled]="loading" class="submit-btn">
             <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
@@ -153,11 +167,21 @@ import { TenantPublicService } from './tenant-public.service';
     .subtitle { color:var(--text-secondary); font-size:14.5px; line-height:1.55; margin:0 0 26px; }
     form { display:flex; flex-direction:column; gap:4px; }
     .full-width { width:100%; }
+    .cycle-field { margin-top:12px; }
     .submit-btn { width:100%; height:50px; margin-top:6px; font-weight:700; font-size:15px;
       display:flex; align-items:center; justify-content:center; gap:8px; }
     .error-message { display:flex; align-items:center; gap:8px; background:var(--danger-bg);
       color:var(--danger); padding:11px 14px; border-radius:var(--radius); border:1.5px solid var(--danger);
       font-size:13px; margin-bottom:10px; }
+    .link-notice { display:flex; gap:10px; align-items:flex-start; margin:10px 0 12px; padding:12px 14px;
+      border:1.5px solid var(--accent); background:var(--warning-bg); border-radius:var(--radius);
+      font-size:13.5px; line-height:1.5; color:var(--text); }
+    .link-notice mat-icon { color:var(--accent); flex-shrink:0; }
+    .link-btn { border:none; background:none; padding:0; font:inherit; font-weight:700; color:var(--primary-text);
+      text-decoration:underline; cursor:pointer; }
+    .summary { display:flex; gap:8px; align-items:flex-start; margin:4px 0 6px; font-size:13px; line-height:1.45;
+      color:var(--text-secondary); }
+    .summary mat-icon { font-size:18px; width:18px; height:18px; color:var(--text-tertiary); flex-shrink:0; }
     .accept-terms { margin:2px 0 6px; font-size:13.5px; line-height:1.45; color:var(--text-secondary); }
     .accept-terms a { color:var(--primary-text); font-weight:600; }
     .accept-error { font-size:12.5px; margin:-4px 0 8px; }
@@ -176,6 +200,7 @@ export class SignupComponent {
   private metaPixel = inject(MetaPixelService);
   private route = inject(ActivatedRoute);
   readonly freeMonths = FREE_MONTHS;
+  readonly cycleFromLink = parseCycle(this.route.snapshot.queryParamMap.get('ciclo')) === 'YEARLY';
 
   loading = false;
   errorMessage = '';
@@ -243,6 +268,20 @@ export class SignupComponent {
           this.errorMessage = err?.error?.message || 'Não foi possível concluir o cadastro. Tente novamente.';
         }
       });
+  }
+
+  linkNotice(): string {
+    return yearlyLinkNotice(this.form.get('planId')?.value ?? 'pro');
+  }
+
+  summary(): string {
+    const cycle: BillingCycle = this.form.get('cycle')?.value === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
+    return cycleSummary(this.form.get('planId')?.value ?? 'pro', cycle);
+  }
+
+  useMonthly(): void {
+    this.form.get('cycle')?.setValue('MONTHLY');
+    this.analytics.track('signup_cycle_changed', { billing_cycle: 'monthly', source: 'link_notice' });
   }
 
   price(plan: string): string {

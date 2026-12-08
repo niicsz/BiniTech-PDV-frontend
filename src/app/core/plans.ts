@@ -32,3 +32,26 @@ export function brl(value: number): string {
     maximumFractionDigits: 2,
   });
 }
+
+export const PLAN_NAMES: Record<string, string> = {
+  starter: 'Starter',
+  pro: 'Pro',
+  enterprise: 'Enterprise',
+};
+
+export function cycleAmount(plan: string, cycle: BillingCycle): number {
+  const monthly = PLAN_MONTHLY_PRICE[plan] ?? 0;
+  return cycle === 'YEARLY' ? yearlyPrice(monthly) : monthly;
+}
+
+export function cycleSummary(plan: string, cycle: BillingCycle): string {
+  const name = PLAN_NAMES[plan] ?? plan;
+  const amount = brl(cycleAmount(plan, cycle));
+  return cycle === 'YEARLY'
+    ? `${name} anual: R$ ${amount} cobrados uma vez por ano, depois dos 7 dias grátis. Nada é cobrado agora.`
+    : `${name} mensal: R$ ${amount} por mês, depois dos 7 dias grátis. Nada é cobrado agora.`;
+}
+
+export function yearlyLinkNotice(plan: string): string {
+  return `Plano anual selecionado: R$ ${brl(cycleAmount(plan, 'YEARLY'))} cobrados uma vez por ano depois do teste grátis.`;
+}
