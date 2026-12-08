@@ -110,7 +110,7 @@ import { TenantPublicService } from './tenant-public.service';
             <mat-hint>Nada é cobrado no teste. Dá para trocar em Assinatura antes de pagar.</mat-hint>
           </mat-form-field>
 
-          @if (cycleFromLink && form.get('cycle')?.value === 'YEARLY') {
+          @if (cycleFromLink && form.get('cycle')?.value === 'YEARLY' && linkNotice()) {
             <div class="link-notice" role="status">
               <mat-icon>event_available</mat-icon>
               <span>
@@ -132,7 +132,9 @@ import { TenantPublicService } from './tenant-public.service';
             <mat-icon>error</mat-icon>{{ errorMessage }}
           </div>
 
-          <p class="summary" aria-live="polite"><mat-icon>receipt_long</mat-icon><span>{{ summary() }}</span></p>
+          @if (summary(); as text) {
+            <p class="summary" aria-live="polite"><mat-icon>receipt_long</mat-icon><span>{{ text }}</span></p>
+          }
 
           <button mat-flat-button color="primary" type="submit" [disabled]="loading" class="submit-btn">
             <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
