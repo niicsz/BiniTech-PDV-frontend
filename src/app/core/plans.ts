@@ -39,13 +39,22 @@ export const PLAN_NAMES: Record<string, string> = {
   enterprise: 'Enterprise',
 };
 
+export const PAID_PLANS: readonly string[] = ['starter', 'pro', 'enterprise'];
+
+export function isPaidPlan(plan: unknown): plan is string {
+  return typeof plan === 'string' && PAID_PLANS.includes(plan);
+}
+
 export function cycleAmount(plan: string, cycle: BillingCycle): number {
   const monthly = PLAN_MONTHLY_PRICE[plan] ?? 0;
   return cycle === 'YEARLY' ? yearlyPrice(monthly) : monthly;
 }
 
 export function cycleSummary(plan: string, cycle: BillingCycle): string {
-  const name = PLAN_NAMES[plan] ?? plan;
+  if (!isPaidPlan(plan)) {
+    return '';
+  }
+  const name = PLAN_NAMES[plan];
   const amount = brl(cycleAmount(plan, cycle));
   return cycle === 'YEARLY'
     ? `${name} anual: R$ ${amount} cobrados uma vez por ano, depois dos 7 dias grátis. Nada é cobrado agora.`
@@ -53,5 +62,8 @@ export function cycleSummary(plan: string, cycle: BillingCycle): string {
 }
 
 export function yearlyLinkNotice(plan: string): string {
+  if (!isPaidPlan(plan)) {
+    return '';
+  }
   return `Plano anual selecionado: R$ ${brl(cycleAmount(plan, 'YEARLY'))} cobrados uma vez por ano depois do teste grátis.`;
 }
