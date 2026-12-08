@@ -259,6 +259,7 @@
           <span class="nfce-env" *ngIf="nfce?.status === 'CONTINGENCY'">SEFAZ fora do ar: a nota será transmitida automaticamente.</span>
           <span class="nfce-env" *ngIf="nfce?.status === 'PENDING' && nfce?.lastError">{{ nfce?.lastError }}</span>
           <span class="nfce-key" *ngIf="nfce?.chave && canPrintNfce">{{ nfce?.chave }}</span>
+          <span class="nfce-env" *ngIf="nfce?.simplesWarning">{{ nfce?.simplesWarning }}</span>
         </div>
         <button mat-stroked-button *ngIf="canPrintNfce" (click)="printNfce()">
           <mat-icon>print</mat-icon>

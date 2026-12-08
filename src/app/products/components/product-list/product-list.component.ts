@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FiscalFeatureService } from '../../../fiscal/fiscal-feature.service';
+import { SIMPLES_ACTIVITIES } from '../../../fiscal/fiscal.service';
 import { DeliveryFeatureService } from '../../../delivery/delivery-feature.service';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { CommonModule } from '@angular/common';
@@ -47,6 +48,7 @@ export class ProductListComponent implements OnInit {
   currentPage = 1;
   pageSize = 50;
 
+  readonly simplesActivities = SIMPLES_ACTIVITIES;
   form: CreateProductDTO = {
     barcode: '',
     description: '',
@@ -57,6 +59,8 @@ export class ProductListComponent implements OnInit {
     ncm: '',
     cfop: '',
     csosn: '',
+    classTrib: '',
+    simplesActivity: '',
     active: true,
     deliveryVisible: false
   };
@@ -91,6 +95,9 @@ export class ProductListComponent implements OnInit {
     if (f.ncm?.trim() && !/^\d{8}$/.test(f.ncm.trim())) return 'O NCM deve ter 8 dígitos.';
     if (f.cfop?.trim() && !/^\d{4}$/.test(f.cfop.trim())) return 'O CFOP deve ter 4 dígitos.';
     if (f.csosn?.trim() && !/^\d{3}$/.test(f.csosn.trim())) return 'O CSOSN deve ter 3 dígitos.';
+    if (f.classTrib?.trim() && !/^\d{6}$/.test(f.classTrib.trim())) {
+      return 'A classificação tributária (cClassTrib) deve ter 6 dígitos.';
+    }
     return null;
   }
 
@@ -100,6 +107,8 @@ export class ProductListComponent implements OnInit {
       ncm: this.form.ncm?.trim() || null,
       cfop: this.form.cfop?.trim() || null,
       csosn: this.form.csosn?.trim() || null,
+      classTrib: this.form.classTrib?.trim() || null,
+      simplesActivity: this.form.simplesActivity || null,
     };
   }
 
@@ -219,7 +228,7 @@ export class ProductListComponent implements OnInit {
     this.editingId = null;
     this.editingImageUrl = null;
     this.imageError = null;
-    this.form = { barcode: '', description: '', price: 0, costPrice: 0, stockQuantity: 0, category: '', ncm: '', cfop: '', csosn: '', active: true, deliveryVisible: false };
+    this.form = { barcode: '', description: '', price: 0, costPrice: 0, stockQuantity: 0, category: '', ncm: '', cfop: '', csosn: '', classTrib: '', simplesActivity: '', active: true, deliveryVisible: false };
     this.showForm = true;
   }
 
@@ -237,6 +246,8 @@ export class ProductListComponent implements OnInit {
       ncm: product.ncm || '',
       cfop: product.cfop || '',
       csosn: product.csosn || '',
+      classTrib: product.classTrib || '',
+      simplesActivity: product.simplesActivity || '',
       active: product.active ?? true,
       deliveryVisible: product.deliveryVisible ?? false
     };
@@ -311,6 +322,8 @@ export class ProductListComponent implements OnInit {
       ncm: product.ncm || null,
       cfop: product.cfop || null,
       csosn: product.csosn || null,
+      classTrib: product.classTrib || null,
+      simplesActivity: product.simplesActivity || null,
       active: true,
       deliveryVisible: product.deliveryVisible ?? false
     };

@@ -12,6 +12,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FiscalIssuer, FiscalIssuerRequest, FiscalService } from './fiscal.service';
+import { SimplesSettingsComponent } from './simples-settings.component';
 
 function emptyForm(): FiscalIssuerRequest {
   return {
@@ -57,6 +58,7 @@ function emptyForm(): FiscalIssuerRequest {
     MatSlideToggleModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
+    SimplesSettingsComponent,
   ],
   template: `
     <div class="fiscal">
@@ -230,6 +232,8 @@ function emptyForm(): FiscalIssuerRequest {
             <span *ngIf="sefazMessage()" [class.ok]="sefazOk()">{{ sefazMessage() }}</span>
           </div>
         </section>
+
+        <app-simples-settings *ngIf="issuer()?.regime === 'SIMPLES_NACIONAL'"></app-simples-settings>
       </ng-container>
     </div>
   `,

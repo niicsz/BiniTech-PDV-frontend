@@ -70,7 +70,26 @@ export interface NfceDocument {
   contingency: boolean;
   authorizedAt: string | null;
   cancelledAt: string | null;
+  simplesWarning?: string | null;
 }
+
+export type SimplesActivity = '01' | '02' | '03' | '04' | '90';
+
+export interface SimplesSettings {
+  activity: SimplesActivity;
+  classTrib: string;
+  ibsRate: number | null;
+  cbsRate: number | null;
+  ratesPeriod: string | null;
+}
+
+export const SIMPLES_ACTIVITIES: ReadonlyArray<{ value: SimplesActivity; label: string }> = [
+  { value: '01', label: '01 - Revenda de mercadorias ou venda da própria produção (Anexo I)' },
+  { value: '02', label: '02 - Demais bens materiais, sem ICMS (Anexo I)' },
+  { value: '03', label: '03 - Produção própria com incentivo na Zona Franca de Manaus (Anexo II)' },
+  { value: '04', label: '04 - Demais bens com incentivo na Zona Franca de Manaus, sem ICMS (Anexo II)' },
+  { value: '90', label: '90 - Operações não tributáveis' },
+];
 
 export type FiscalReturnStatus =
   | 'WAITING_ORIGINAL'
@@ -163,6 +182,14 @@ export class FiscalService {
     form.append('file', file);
     form.append('password', password);
     return this.http.post<FiscalIssuer>(`${this.base}/issuer/certificate`, form);
+  }
+
+  getSimples(): Observable<SimplesSettings | null> {
+    return this.http.get<SimplesSettings | null>(`${this.base}/issuer/simples-nacional`);
+  }
+
+  saveSimples(settings: SimplesSettings): Observable<SimplesSettings> {
+    return this.http.put<SimplesSettings>(`${this.base}/issuer/simples-nacional`, settings);
   }
 
   sefazStatus(): Observable<SefazStatus> {
