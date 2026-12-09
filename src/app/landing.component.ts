@@ -39,7 +39,7 @@ import {
 
       <header class="nav">
         <div class="nav-inner">
-          <a class="brand" href="#top" aria-label="BiniTech PDV — voltar ao início">
+          <a class="brand" href="#top" aria-label="BiniTech PDV, voltar ao início">
             <span class="brand-mark"><mat-icon>point_of_sale</mat-icon></span>
             <span class="brand-name">BiniTech<em>PDV</em></span>
           </a>
@@ -76,7 +76,7 @@ import {
             <p class="lede">
               Ponto de venda na nuvem para mercadinhos, padarias e lojas de bairro:
               frente de caixa, estoque, crediário, delivery com pedido pelo WhatsApp,
-              relatórios de lucro e NFC-e opcional direto na SEFAZ. Comece em minutos — sem instalar nada no balcão.
+              relatórios de lucro e NFC-e opcional direto na SEFAZ. Comece em minutos, sem instalar nada no balcão.
             </p>
             <div class="hero-actions">
               <a class="btn btn-solid btn-lg" routerLink="/signup" (click)="trackCta('hero')">
@@ -138,7 +138,7 @@ import {
         <div class="section-head">
           <span class="kicker">[ tudo em um só lugar ]</span>
           <h2>Recursos feitos para<br /> o seu balcão</h2>
-          <p>Do caixa à nota fiscal, do estoque ao relatório de lucro — sem dor de cabeça.</p>
+          <p>Do caixa à nota fiscal, do estoque ao relatório de lucro, sem dor de cabeça.</p>
         </div>
         <div class="feature-grid">
           <article class="feature reveal" *ngFor="let f of features; let i = index"
@@ -266,7 +266,7 @@ import {
       <footer class="footer">
         <div class="footer-inner">
           <div class="footer-brand">
-            <a class="brand" href="#top" aria-label="BiniTech PDV — voltar ao início">
+            <a class="brand" href="#top" aria-label="BiniTech PDV, voltar ao início">
               <span class="brand-mark"><mat-icon>point_of_sale</mat-icon></span>
               <span class="brand-name">BiniTech<em>PDV</em></span>
             </a>
