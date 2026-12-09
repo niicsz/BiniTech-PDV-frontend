@@ -382,6 +382,45 @@ import { CartItem } from '../../../shared/models/cart.model';
         min-height: 150px;
       }
     }
+
+    @media (max-width: 700px) {
+      .cart-table {
+        th, td {
+          padding: 9px 6px;
+          font-size: 13px;
+        }
+
+        thead th {
+          font-size: 10px;
+        }
+
+        .col-desc {
+          font-size: 14px;
+        }
+
+        .col-qty {
+          width: 40px;
+          font-size: 14px;
+        }
+
+        .col-price {
+          display: none;
+        }
+
+        .col-subtotal {
+          width: 88px;
+          font-size: 13px;
+        }
+
+        .col-actions {
+          width: 36px;
+        }
+      }
+
+      .empty-shortcuts {
+        display: none;
+      }
+    }
   `]
 })
 export class CartTableComponent {
