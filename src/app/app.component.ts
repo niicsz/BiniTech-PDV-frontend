@@ -148,6 +148,7 @@ import { BillingService } from './billing.service';
     @if (!isStorefront()) {
     <a
       class="help-chat"
+      [class.help-chat-pdv]="isPdvRoute()"
       href="https://wa.me/5511921829979?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20com%20o%20BiniTech%20PDV."
       target="_blank"
       rel="noopener noreferrer"
@@ -555,6 +556,12 @@ import { BillingService } from './billing.service';
         display: none;
       }
     }
+
+    @media (max-width: 700px) {
+      .help-chat-pdv {
+        display: none;
+      }
+    }
   `]
 })
 export class AppComponent implements OnInit {
@@ -710,6 +717,10 @@ export class AppComponent implements OnInit {
       || url === '/forgot-password' || url === '/reset-password'
       || url === '/termos' || url === '/privacidade' || url === '/sobre-nos' || url === '/admin'
       || this.isStorefront();
+  }
+
+  isPdvRoute(): boolean {
+    return this.router.url.split('?')[0] === '/pdv';
   }
 
   isStorefront(): boolean {
