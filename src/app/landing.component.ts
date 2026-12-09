@@ -6,6 +6,7 @@ import { FAQ_ITEMS } from './core/seo-content';
 import { ThemeService } from './shared/services/theme.service';
 import { AnalyticsService } from './core/analytics.service';
 import { LandingDemoComponent } from './landing-demo.component';
+import { LandingStoriesComponent } from './landing-stories.component';
 import { CycleSwitchComponent } from './shared/cycle-switch.component';
 import {
   BillingCycle,
@@ -21,7 +22,7 @@ import {
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatIconModule, LandingDemoComponent, CycleSwitchComponent],
+  imports: [CommonModule, RouterLink, MatIconModule, LandingDemoComponent, LandingStoriesComponent, CycleSwitchComponent],
   template: `
     <div class="lp">
 
@@ -150,6 +151,8 @@ import {
         </div>
       </section>
 
+
+      <app-landing-stories />
 
       <section class="clients" id="clientes" aria-labelledby="clients-heading">
         <div class="section-head">
