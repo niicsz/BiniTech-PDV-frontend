@@ -116,8 +116,8 @@ interface Pending {
                 @if (o.recurringCard) {
                   Você vai para o pagamento seguro do Asaas. A nova assinatura é cobrada no cartão hoje e o
                   próximo ciclo de {{ p.cycle === 'YEARLY' ? '12 meses' : '30 dias' }} começa agora. Assim que o
-                  pagamento for aprovado, os novos limites passam a valer e a assinatura antiga é cancelada,
-                  sem devolução dos dias que faltavam no período atual.
+                  pagamento for aprovado, os novos limites passam a valer, a assinatura antiga é cancelada e o
+                  valor que faltava usar no período atual vira dias a mais no novo ciclo.
                 } @else if (p.kind === 'cycle') {
                   Nada é cobrado agora. O próximo pagamento, no cartão ou no Pix, já sai
                   {{ p.cycle === 'YEARLY' ? 'anual, com 12 meses de uso' : 'mensal' }}.
