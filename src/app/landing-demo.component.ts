@@ -23,9 +23,9 @@ import { AnalyticsService } from './core/analytics.service';
           </a>
         </div>
         <div class="demo-phone">
-          <video src="media/demo-delivery.mp4" poster="media/demo-delivery.jpg" width="540" height="960"
+          <video src="media/demo-pedido.mp4" poster="media/demo-pedido.jpg" width="540" height="960"
                  autoplay [muted]="true" loop playsinline preload="metadata"
-                 aria-label="Demonstração: cardápio no celular, pedido no WhatsApp e painel de pedidos do BiniTech PDV"></video>
+                 aria-label="Demonstração em 3 passos: o cliente monta o pedido no cardápio online, o pedido chega no WhatsApp com itens, endereço e troco, e ao concluir a venda entra no caixa e o estoque baixa"></video>
         </div>
       </div>
     </section>
