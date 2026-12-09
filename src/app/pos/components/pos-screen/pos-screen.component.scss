@@ -1406,3 +1406,92 @@
   color: var(--danger);
   font-size: 14px;
 }
+
+@media (max-width: 700px) {
+  .pos-container {
+    height: auto;
+    min-height: 0;
+    gap: 10px;
+  }
+
+  .shortcuts-bar {
+    display: none;
+  }
+
+  .two-factor-banner {
+    white-space: normal;
+  }
+
+  .pos-layout {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pos-main {
+    gap: 10px;
+  }
+
+  .pos-sidebar {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .summary-header {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  .summary-rows {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+
+  .summary-row {
+    font-size: 14px;
+
+    strong {
+      font-size: 15px;
+    }
+  }
+
+  .total-display {
+    padding: 14px 16px;
+  }
+
+  .total-label {
+    font-size: 13px;
+  }
+
+  .total-value {
+    font-size: 26px;
+  }
+
+  .sidebar-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .actions-label {
+    grid-column: 1 / -1;
+    font-size: 11px;
+  }
+
+  .action-btn {
+    height: 52px;
+    font-size: 15px;
+    padding: 0 12px !important;
+
+    .btn-label {
+      font-size: 15px;
+    }
+
+    kbd {
+      display: none;
+    }
+  }
+
+  .clear-btn {
+    grid-column: 1 / -1;
+  }
+}

@@ -465,6 +465,48 @@ import { BillingService } from './billing.service';
         padding: 10px;
       }
     }
+    @media (max-width: 700px) {
+      .header-inner {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 6px 10px 0;
+        row-gap: 2px;
+      }
+      .nav-divider,
+      .spacer,
+      .user-chip {
+        display: none;
+      }
+      .toolbar-brand {
+        flex: 1;
+        min-width: 0;
+      }
+      .toolbar-actions {
+        gap: 0;
+      }
+      .nav-links {
+        order: 3;
+        width: 100%;
+        height: auto;
+        justify-content: space-between;
+        gap: 2px;
+        padding: 2px 0 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .nav-links::-webkit-scrollbar {
+        display: none;
+      }
+      .nav-item {
+        flex-shrink: 0;
+        padding: 8px 9px;
+      }
+      .nav-item mat-icon {
+        font-size: 22px;
+        height: 22px;
+        width: 22px;
+      }
+    }
     .help-chat {
       position: fixed;
       right: 24px;

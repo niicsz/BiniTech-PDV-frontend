@@ -10,8 +10,8 @@ import { AnalyticsService } from './core/analytics.service';
   template: `
     <section class="stories" id="resumo-em-video" aria-labelledby="stories-heading">
       <div class="stories-inner">
-        <div class="stories-phone">
-          <video #video poster="media/stories-binitech.jpg" width="540" height="960"
+        <div class="stories-video">
+          <video #video poster="media/stories-binitech-4x5.jpg" width="864" height="1080"
                  [muted]="true" loop playsinline preload="none"
                  aria-label="Vídeo de 23 segundos: fiado no caixa, estoque que baixa sozinho, pedido do WhatsApp que vira venda e plano a partir de R$ 99 por mês"></video>
         </div>
@@ -45,9 +45,9 @@ import { AnalyticsService } from './core/analytics.service';
     .cta:hover{ transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ink); }
     .cta:focus-visible{ outline:3px solid var(--ochre); outline-offset:3px; }
     .cta mat-icon{ font-size:18px; width:18px; height:18px; }
-    .stories-phone{ justify-self:center; width:min(320px, 100%); padding:12px; background:#111; border-radius:44px; box-shadow:10px 10px 0 var(--ink); }
-    video{ display:block; width:100%; height:auto; aspect-ratio:9/16; border-radius:34px; background:#241a12; }
-    @media (max-width: 860px){ .stories-inner{ grid-template-columns:1fr; gap:36px; } .stories-phone{ width:min(280px, 80%); order:2; } }
+    .stories-video{ justify-self:center; width:min(440px, 100%); border:3px solid var(--ink); border-radius:14px; overflow:hidden; background:#241a12; box-shadow:10px 10px 0 var(--ink); }
+    video{ display:block; width:100%; height:auto; aspect-ratio:4/5; background:#241a12; }
+    @media (max-width: 860px){ .stories-inner{ grid-template-columns:1fr; gap:36px; } .stories-video{ width:100%; order:2; box-shadow:6px 6px 0 var(--ink); } }
   `],
 })
 export class LandingStoriesComponent {
@@ -59,14 +59,14 @@ export class LandingStoriesComponent {
     afterNextRender(() => {
       const el = this.video().nativeElement;
       if (typeof IntersectionObserver === 'undefined') {
-        el.src = 'media/stories-binitech.mp4';
+        el.src = 'media/stories-binitech-4x5.mp4';
         return;
       }
       const observer = new IntersectionObserver(entries => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             if (!el.src) {
-              el.src = 'media/stories-binitech.mp4';
+              el.src = 'media/stories-binitech-4x5.mp4';
             }
             void el.play().catch(() => undefined);
           } else if (!el.paused) {

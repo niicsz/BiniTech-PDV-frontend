@@ -22,8 +22,8 @@ import { AnalyticsService } from './core/analytics.service';
             Testar 7 dias grátis <mat-icon>arrow_forward</mat-icon>
           </a>
         </div>
-        <div class="demo-phone">
-          <video src="media/demo-pedido.mp4" poster="media/demo-pedido.jpg" width="540" height="960"
+        <div class="demo-video">
+          <video src="media/demo-pedido-4x5.mp4" poster="media/demo-pedido-4x5.jpg" width="864" height="1080"
                  autoplay [muted]="true" loop playsinline preload="metadata"
                  aria-label="Demonstração em 3 passos: o cliente monta o pedido no cardápio online, o pedido chega no WhatsApp com itens, endereço e troco, e ao concluir a venda entra no caixa e o estoque baixa"></video>
         </div>
@@ -46,9 +46,9 @@ import { AnalyticsService } from './core/analytics.service';
     .cta:hover{ transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ink); }
     .cta:focus-visible{ outline:3px solid var(--ochre); outline-offset:3px; }
     .cta mat-icon{ font-size:18px; width:18px; height:18px; }
-    .demo-phone{ justify-self:center; width:min(320px, 100%); padding:12px; background:#111; border-radius:44px; box-shadow:10px 10px 0 var(--ink); }
-    video{ display:block; width:100%; height:auto; aspect-ratio:9/16; border-radius:34px; background:#241a12; }
-    @media (max-width: 860px){ .demo-inner{ grid-template-columns:1fr; gap:36px; } .demo-phone{ width:min(280px, 80%); } }
+    .demo-video{ justify-self:center; width:min(440px, 100%); border:3px solid var(--ink); border-radius:14px; overflow:hidden; background:#241a12; box-shadow:10px 10px 0 var(--ink); }
+    video{ display:block; width:100%; height:auto; aspect-ratio:4/5; background:#241a12; }
+    @media (max-width: 860px){ .demo-inner{ grid-template-columns:1fr; gap:36px; } .demo-video{ width:100%; box-shadow:6px 6px 0 var(--ink); } }
   `],
 })
 export class LandingDemoComponent {
