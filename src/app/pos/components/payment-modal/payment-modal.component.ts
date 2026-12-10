@@ -8,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { PaymentDTO, PaymentMethodEnum, SaleDTO } from '../../../shared/models/api.models';
 import { SaleService } from '../../services/sale.service';
+import { cleanDocument, formatDocument, isValidDocument } from '../../../shared/utils/documento';
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -207,11 +208,11 @@ export interface PaymentConfirmation {
         </mat-card-content>
 
         <mat-form-field appearance="outline" class="full-width cpf-field">
-          <mat-label>CPF na nota (opcional)</mat-label>
-          <input matInput type="text" inputmode="numeric" maxlength="14"
+          <mat-label>CPF ou CNPJ na nota (opcional)</mat-label>
+          <input matInput type="text" maxlength="18" autocapitalize="characters"
                  [(ngModel)]="customerCpf" (ngModelChange)="onCpfChange($event)"
-                 placeholder="000.000.000-00" autocomplete="off" />
-          <mat-hint *ngIf="customerCpf && !isCpfValid()" class="phone-error">CPF inválido.</mat-hint>
+                 placeholder="CPF ou CNPJ" autocomplete="off" />
+          <mat-hint *ngIf="customerCpf && !isCpfValid()" class="phone-error">CPF ou CNPJ inválido.</mat-hint>
         </mat-form-field>
 
         <div class="error-banner" *ngIf="errorMessage">
@@ -884,23 +885,11 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
   }
 
   onCpfChange(value: string): void {
-    const digits = (value || '').replace(/\D/g, '').substring(0, 11);
-    let formatted = digits;
-    if (digits.length > 9) formatted = `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
-    else if (digits.length > 6) formatted = `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
-    else if (digits.length > 3) formatted = `${digits.slice(0, 3)}.${digits.slice(3)}`;
-    this.customerCpf = formatted;
+    this.customerCpf = formatDocument(value);
   }
 
   isCpfValid(): boolean {
-    const cpf = this.customerCpf.replace(/\D/g, '');
-    if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
-    for (let length = 9; length <= 10; length++) {
-      let sum = 0;
-      for (let i = 0; i < length; i++) sum += Number(cpf[i]) * (length + 1 - i);
-      if (((sum * 10) % 11) % 10 !== Number(cpf[length])) return false;
-    }
-    return true;
+    return isValidDocument(this.customerCpf);
   }
 
   removePayment(index: number): void {
@@ -926,7 +915,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
   confirmAll(): void {
     if (this.payments.length === 0 || this.getRemaining() > 0.001) return;
     if (this.customerCpf && !this.isCpfValid()) return;
-    const cpfDigits = this.customerCpf.replace(/\D/g, '');
+    const cpfDigits = cleanDocument(this.customerCpf);
     const hasCrediario = this.payments.some(p => p.method === 'CREDIARIO');
     const confirmation: PaymentConfirmation = {
       payments: [...this.payments],

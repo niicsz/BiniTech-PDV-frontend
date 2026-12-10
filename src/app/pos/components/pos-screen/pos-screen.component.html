@@ -239,8 +239,8 @@
       <ng-container *ngIf="canRequestNfce">
         <div class="nfce-issue-row">
           <mat-form-field appearance="outline" class="nfce-cpf">
-            <mat-label>CPF na nota (opcional)</mat-label>
-            <input matInput [(ngModel)]="nfceCpf" name="nfceCpf" inputmode="numeric" maxlength="14" />
+            <mat-label>CPF ou CNPJ na nota (opcional)</mat-label>
+            <input matInput [(ngModel)]="nfceCpf" name="nfceCpf" maxlength="18" autocapitalize="characters" />
           </mat-form-field>
           <button mat-flat-button color="primary" (click)="issueNfce()" [disabled]="nfceBusy">
             <mat-icon>receipt_long</mat-icon>

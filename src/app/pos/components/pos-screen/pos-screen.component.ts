@@ -29,6 +29,7 @@ import { FiscalIssuer, FiscalService, NfceDocument, canPrintNfce } from '../../.
 import { FiscalFeatureService } from '../../../fiscal/fiscal-feature.service';
 import { MatrixReceiptComponent } from '../../../shared/receipt/matrix-receipt.component';
 import { buildSaleReceipt, printMatrix } from '../../../shared/receipt/matrix-receipt';
+import { cleanDocument } from '../../../shared/utils/documento';
 
 type SaleParams = Record<string, string | number | boolean>;
 
@@ -169,7 +170,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     if (!saleId || this.nfceBusy) return;
     this.nfceBusy = true;
     this.nfceError = '';
-    const cpf = this.nfceCpf.replace(/\D/g, '') || null;
+    const cpf = cleanDocument(this.nfceCpf) || null;
     this.fiscalService.issueNfce(saleId, cpf).subscribe({
       next: (document) => {
         this.nfceBusy = false;
