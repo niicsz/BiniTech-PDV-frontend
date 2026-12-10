@@ -16,7 +16,7 @@ export function isValidCpf(cpf: string): boolean {
 }
 
 function cnpjCheckDigit(cnpj: string, weights: number[]): number {
-  const sum = weights.reduce((acc, weight, i) => acc + (cnpj.charCodeAt(i) - 48) * weight, 0);
+  const sum = weights.reduce((acc, weight, i) => acc + ((cnpj.codePointAt(i) ?? 48) - 48) * weight, 0);
   const remainder = sum % 11;
   return remainder < 2 ? 0 : 11 - remainder;
 }

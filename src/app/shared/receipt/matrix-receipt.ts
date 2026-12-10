@@ -78,6 +78,15 @@ function formatDate(timestamp?: string): string {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function customerDocumentLine(value: string): string {
+  const document = cleanDocument(value);
+  if (document.length === 14) {
+    return `CNPJ: ${formatDocument(document)}`;
+  }
+  const masked = document.length === 11 ? `${document.slice(0, 3)}.***.***-${document.slice(9)}` : document;
+  return `CPF: ${masked}`;
+}
+
 export function buildSaleReceipt(sale: SaleDTO, options: ReceiptOptions = {}): string[] {
   const width = options.columns ?? MATRIX_COLUMNS;
   const rule = '-'.repeat(width);
@@ -101,13 +110,7 @@ export function buildSaleReceipt(sale: SaleDTO, options: ReceiptOptions = {}): s
     lines.push(`Telefone: ${plain(sale.customerPhone)}`.slice(0, width));
   }
   if (sale.customerCpf) {
-    const document = cleanDocument(sale.customerCpf);
-    if (document.length === 14) {
-      lines.push(`CNPJ: ${formatDocument(document)}`);
-    } else {
-      const masked = document.length === 11 ? `${document.slice(0, 3)}.***.***-${document.slice(9)}` : document;
-      lines.push(`CPF: ${masked}`);
-    }
+    lines.push(customerDocumentLine(sale.customerCpf));
   }
   lines.push(
     rule,
