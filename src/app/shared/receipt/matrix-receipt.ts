@@ -1,4 +1,5 @@
 import { CashSessionDTO, PreSaleDTO, RefundMethod, SaleDTO, SaleItemDTO, SaleReturnDTO } from '../models/api.models';
+import { cleanDocument, formatDocument } from '../utils/documento';
 
 export const MATRIX_COLUMNS = 48;
 
@@ -100,9 +101,13 @@ export function buildSaleReceipt(sale: SaleDTO, options: ReceiptOptions = {}): s
     lines.push(`Telefone: ${plain(sale.customerPhone)}`.slice(0, width));
   }
   if (sale.customerCpf) {
-    const cpf = sale.customerCpf.replaceAll(/\D/g, '');
-    const masked = cpf.length === 11 ? `${cpf.slice(0, 3)}.***.***-${cpf.slice(9)}` : cpf;
-    lines.push(`CPF: ${masked}`);
+    const document = cleanDocument(sale.customerCpf);
+    if (document.length === 14) {
+      lines.push(`CNPJ: ${formatDocument(document)}`);
+    } else {
+      const masked = document.length === 11 ? `${document.slice(0, 3)}.***.***-${document.slice(9)}` : document;
+      lines.push(`CPF: ${masked}`);
+    }
   }
   lines.push(
     rule,
