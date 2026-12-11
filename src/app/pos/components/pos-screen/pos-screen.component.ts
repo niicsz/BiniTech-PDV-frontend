@@ -84,6 +84,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   total = 0;
 
   showPaymentModal = false;
+  showShortcutsHelp = false;
   initialPaymentMethod: PaymentMethodEnum | null = null;
   paymentErrorMessage = '';
   paymentProcessing = false;
@@ -134,6 +135,20 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   filteredProducts: ProductDTO[] = [];
   showDropdown = false;
   dropdownSelectedIndex = -1;
+
+  readonly keyboardShortcuts = [
+    { key: 'F2', description: 'Alterar a quantidade do item selecionado' },
+    { key: 'F4', description: 'Abrir pagamento em dinheiro' },
+    { key: 'F7', description: 'Abrir pagamento no crédito' },
+    { key: 'F8', description: 'Abrir pagamento no débito' },
+    { key: 'F9', description: 'Abrir pagamento por Pix' },
+    { key: 'F10', description: 'Abrir pagamento no crediário' },
+    { key: 'Delete', description: 'Remover o item selecionado' },
+    { key: 'Enter', description: 'Adicionar o produto selecionado na busca' },
+    { key: '↑ / ↓', description: 'Escolher um produto na lista de busca' },
+    { key: 'Esc', description: 'Fechar a janela atual ou cancelar a ação' },
+    { key: '?', description: 'Abrir esta lista de atalhos' },
+  ];
 
   constructor(
     private productService: ProductService,
@@ -315,6 +330,12 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (event.key === '?' && !this.showQuantityModal) {
+      event.preventDefault();
+      this.showShortcutsHelp = true;
+      return;
+    }
+
     if (this.showDropdown) {
       if (event.key === 'ArrowDown') {
         event.preventDefault();
@@ -375,6 +396,13 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   }
 
   private handleOverlayKeys(event: KeyboardEvent): boolean {
+    if (this.showShortcutsHelp) {
+      if (event.key === 'Escape' || event.key === '?') {
+        this.showShortcutsHelp = false;
+        event.preventDefault();
+      }
+      return true;
+    }
     if (this.cashBar?.dialogOpen || this.pixCharge) {
       return true;
     }
