@@ -10,6 +10,7 @@ import { AnalyticsService } from '../../../core/analytics.service';
 import { localIsoDate } from '../../../core/local-date';
 import { ProductSalesSummaryDTO } from '../../../shared/models/api.models';
 import { round2 } from '../../sale-amounts';
+import { formatQuantity, isWeighed, roundQuantity } from '../../../shared/utils/quantity';
 import {
   MAX_OUTFLOW_DAYS, buildProductOutflowCsv, firstDayOfMonth, periodDays, productOutflowFileName,
 } from './product-outflow-csv';
@@ -33,6 +34,9 @@ export class ProductOutflowComponent implements OnInit {
   loaded = false;
   error = '';
   totalQuantity = 0;
+  totalWeight = 0;
+  readonly formatQuantity = formatQuantity;
+  readonly isWeighed = isWeighed;
   totalAmount = 0;
   private loadedStart = '';
   private loadedEnd = '';
@@ -55,7 +59,8 @@ export class ProductOutflowComponent implements OnInit {
     this.saleService.productsSummary(start, end).subscribe({
       next: (rows) => {
         this.rows = rows;
-        this.totalQuantity = rows.reduce((sum, row) => sum + (row.quantity ?? 0), 0);
+        this.totalQuantity = rows.filter(row => !isWeighed(row.unit)).reduce((sum, row) => sum + (row.quantity ?? 0), 0);
+        this.totalWeight = roundQuantity(rows.filter(row => isWeighed(row.unit)).reduce((sum, row) => sum + (row.quantity ?? 0), 0));
         this.totalAmount = round2(rows.reduce((sum, row) => sum + (row.totalAmount ?? 0), 0));
         this.loadedStart = start;
         this.loadedEnd = end;

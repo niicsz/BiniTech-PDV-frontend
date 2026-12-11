@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CartItem } from '../../../shared/models/cart.model';
+import { formatQuantity } from '../../../shared/utils/quantity';
 
 @Component({
   selector: 'app-cart-table',
@@ -31,8 +32,8 @@ import { CartItem } from '../../../shared/models/cart.model';
             <td class="col-seq">{{ i + 1 }}</td>
             <td class="col-barcode">{{ item.barcode }}</td>
             <td class="col-desc">{{ item.description }}</td>
-            <td class="col-qty">{{ item.quantity }}</td>
-            <td class="col-price">R$ {{ item.unitPrice | number:'1.2-2' }}</td>
+            <td class="col-qty">{{ formatQuantity(item.quantity, item.unit) }}</td>
+            <td class="col-price">R$ {{ item.unitPrice | number:'1.2-2' }}{{ item.unit === 'KG' ? '/kg' : '' }}</td>
             <td class="col-subtotal">R$ {{ item.subtotal | number:'1.2-2' }}</td>
             <td class="col-actions">
               <button mat-icon-button matTooltip="Remover item" color="warn"
@@ -120,7 +121,8 @@ import { CartItem } from '../../../shared/models/cart.model';
         font-weight: 500;
       }
       .col-qty {
-        width: 60px;
+        width: 90px;
+        white-space: nowrap;
         text-align: center;
         font-weight: 700;
         color: var(--primary);
@@ -424,6 +426,8 @@ import { CartItem } from '../../../shared/models/cart.model';
   `]
 })
 export class CartTableComponent {
+  readonly formatQuantity = formatQuantity;
+
   @Input() items: CartItem[] = [];
   @Input() selectedIndex = -1;
   @Output() selectItem = new EventEmitter<number>();

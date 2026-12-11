@@ -1,5 +1,6 @@
 import { CashSessionDTO, PreSaleDTO, RefundMethod, SaleDTO, SaleItemDTO, SaleReturnDTO } from '../models/api.models';
 import { cleanDocument, formatDocument } from '../utils/documento';
+import { ProductUnit, formatQuantity, isWeighed } from '../utils/quantity';
 
 export const MATRIX_COLUMNS = 48;
 
@@ -32,6 +33,10 @@ export function plain(value: string | null | undefined): string {
     .replaceAll(/[^\x20-\x7E]/g, '')
     .replaceAll(/\s+/g, ' ')
     .trim();
+}
+
+function receiptQuantity(quantity: number | null | undefined, unit: ProductUnit | null | undefined): string {
+  return isWeighed(unit) ? formatQuantity(quantity, unit) : String(quantity ?? 0);
 }
 
 export function money(value: number | null | undefined): string {
@@ -127,7 +132,7 @@ export function buildSaleReceipt(sale: SaleDTO, options: ReceiptOptions = {}): s
     );
     lines.push(
       ...descriptionLines,
-      columns(`     ${item.quantity ?? 0} x ${money(item.unitPrice)}`, money(item.subtotal), width),
+      columns(`     ${receiptQuantity(item.quantity, item.unit)} x ${money(item.unitPrice)}`, money(item.subtotal), width),
     );
   });
 
@@ -174,7 +179,7 @@ export function buildSaleReceipt(sale: SaleDTO, options: ReceiptOptions = {}): s
 function returnItemLines(saleReturn: SaleReturnDTO, width: number): string[] {
   return (saleReturn.items ?? []).map((item) =>
     columns(
-      `  ${item.quantity ?? 0} x ${plain(item.productDescription).toUpperCase() || 'PRODUTO'}`,
+      `  ${receiptQuantity(item.quantity, item.unit)} x ${plain(item.productDescription).toUpperCase() || 'PRODUTO'}`,
       money(netSubtotal(item)),
       width,
     ),

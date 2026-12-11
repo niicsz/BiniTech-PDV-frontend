@@ -19,6 +19,7 @@ import { FiscalFeatureService } from '../../../fiscal/fiscal-feature.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { MatrixReceiptComponent } from '../../../shared/receipt/matrix-receipt.component';
 import { ProductOutflowComponent } from '../product-outflow/product-outflow.component';
+import { ProductUnit, formatQuantity, isWeighed, roundQuantity } from '../../../shared/utils/quantity';
 import { buildReturnReceipt, buildSaleReceipt, netSubtotal, printMatrix } from '../../../shared/receipt/matrix-receipt';
 import {
   REFUND_LABELS, hasOpenCrediario, netAmount, netCost, returnedQuantity, round2, saleStatus,
@@ -31,12 +32,14 @@ interface ReturnableItem {
   available: number;
   unitPrice: number;
   net: number;
+  unit: ProductUnit;
 }
 
 interface ProductRanking {
   name: string;
   quantity: number;
   revenue: number;
+  unit: ProductUnit;
 }
 
 @Component({
@@ -66,7 +69,9 @@ export class SalesReportComponent implements OnInit {
 
   returnMode = false;
   returnableItems: ReturnableItem[] = [];
-  returnQuantities: Record<string, number> = {};
+  returnQuantities: Record<string, number | string> = {};
+  readonly formatQuantity = formatQuantity;
+  readonly isWeighed = isWeighed;
   refundMethod: RefundMethod = 'CASH';
   restock = true;
   returnReason = '';
@@ -163,15 +168,15 @@ export class SalesReportComponent implements OnInit {
     for (const sale of this.sales) {
       for (const item of sale.items || []) {
         const name = item.productDescription || 'Desconhecido';
-        const existing = map.get(name) || { name, quantity: 0, revenue: 0 };
-        existing.quantity += item.quantity || 0;
+        const existing = map.get(name) || { name, quantity: 0, revenue: 0, unit: item.unit ?? 'UN' };
+        existing.quantity = roundQuantity(existing.quantity + (item.quantity || 0));
         existing.revenue += netSubtotal(item);
         map.set(name, existing);
       }
       for (const item of (sale.returns || []).flatMap(r => r.items || [])) {
         const existing = map.get(item.productDescription || 'Desconhecido');
         if (existing) {
-          existing.quantity -= item.quantity || 0;
+          existing.quantity = roundQuantity(existing.quantity - (item.quantity || 0));
           existing.revenue -= netSubtotal(item);
         }
       }
@@ -230,7 +235,8 @@ export class SalesReportComponent implements OnInit {
   }
 
   private quantityFor(item: ReturnableItem): number {
-    const value = Math.floor(Number(this.returnQuantities[item.productId]) || 0);
+    const typed = Number(String(this.returnQuantities[item.productId] ?? '').replace(',', '.')) || 0;
+    const value = isWeighed(item.unit) ? roundQuantity(typed) : Math.floor(typed);
     return Math.min(Math.max(value, 0), item.available);
   }
 
@@ -242,7 +248,7 @@ export class SalesReportComponent implements OnInit {
       if (!item.productId) continue;
       const current = byProduct.get(item.productId);
       if (current) {
-        current.sold += item.quantity ?? 0;
+        current.sold = roundQuantity(current.sold + (item.quantity ?? 0));
         current.net += netSubtotal(item);
       } else {
         byProduct.set(item.productId, {
@@ -252,11 +258,12 @@ export class SalesReportComponent implements OnInit {
           available: 0,
           unitPrice: item.unitPrice ?? 0,
           net: netSubtotal(item),
+          unit: item.unit ?? 'UN',
         });
       }
     }
     this.returnableItems = Array.from(byProduct.values())
-      .map(item => ({ ...item, available: item.sold - returnedQuantity(sale, item.productId) }))
+      .map(item => ({ ...item, available: roundQuantity(item.sold - returnedQuantity(sale, item.productId)) }))
       .filter(item => item.available > 0);
     this.returnQuantities = {};
     this.refundMethod = this.openCrediario ? 'DEBT_DEDUCTION' : 'CASH';
@@ -394,7 +401,9 @@ export class SalesReportComponent implements OnInit {
 
   returnSummary(saleReturn: SaleReturnDTO): string {
     return (saleReturn.items ?? [])
-      .map(item => `${item.quantity}x ${item.productDescription ?? 'Produto'}`)
+      .map(item => isWeighed(item.unit)
+        ? `${formatQuantity(item.quantity, item.unit)} ${item.productDescription ?? 'Produto'}`
+        : `${item.quantity}x ${item.productDescription ?? 'Produto'}`)
       .join(', ');
   }
 

@@ -1495,3 +1495,9 @@
     grid-column: 1 / -1;
   }
 }
+
+.quantity-error {
+  margin: -8px 0 0;
+  color: var(--danger, #c62828);
+  font-size: 13px;
+}

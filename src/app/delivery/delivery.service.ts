@@ -75,6 +75,7 @@ export interface PublicProduct {
   price: number;
   available: boolean;
   maxQuantity: number;
+  unit?: 'UN' | 'KG';
   imageUrl?: string | null;
 }
 

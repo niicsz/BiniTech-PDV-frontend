@@ -153,18 +153,24 @@
 <div class="modal-overlay" *ngIf="showQuantityModal" (click)="closeQuantityModal()">
   <mat-card class="modal-content modal-sm" (click)="$event.stopPropagation()" appearance="outlined">
     <div class="modal-header">
-      <mat-icon class="modal-header-icon">edit</mat-icon>
-      <h3>Alterar Quantidade</h3>
+      <mat-icon class="modal-header-icon">{{ isWeighed(quantityModalUnit) ? 'scale' : 'edit' }}</mat-icon>
+      <h3>{{ weighedProduct ? 'Informe o peso' : (isWeighed(quantityModalUnit) ? 'Alterar peso' : 'Alterar Quantidade') }}</h3>
     </div>
     <mat-card-content>
-      <p *ngIf="selectedCartIndex >= 0 && selectedCartIndex < cart.length" class="modal-product-name">
+      <p *ngIf="weighedProduct" class="modal-product-name">
+        {{ weighedProduct.description }} · R$ {{ (weighedProduct.price ?? 0) | number:'1.2-2' }}/kg
+      </p>
+      <p *ngIf="!weighedProduct && selectedCartIndex >= 0 && selectedCartIndex < cart.length" class="modal-product-name">
         {{ cart[selectedCartIndex].description }}
       </p>
       <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Nova Quantidade</mat-label>
-        <input matInput type="number" min="1" [(ngModel)]="newQuantity"
+        <mat-label>{{ isWeighed(quantityModalUnit) ? 'Peso em kg (ex.: 0,350)' : 'Nova Quantidade' }}</mat-label>
+        <input #quantityInput matInput type="text" [attr.inputmode]="isWeighed(quantityModalUnit) ? 'decimal' : 'numeric'"
+               autocomplete="off" [(ngModel)]="newQuantityText" (ngModelChange)="quantityError = ''"
                (keydown.enter)="confirmQuantity()" autofocus />
+        <span matTextSuffix *ngIf="isWeighed(quantityModalUnit)">kg</span>
       </mat-form-field>
+      <p class="quantity-error" *ngIf="quantityError" role="alert">{{ quantityError }}</p>
     </mat-card-content>
     <mat-card-actions align="end">
       <button mat-stroked-button (click)="closeQuantityModal()">Cancelar</button>
@@ -296,7 +302,7 @@
         <mat-icon class="stock-item-icon">inventory_2</mat-icon>
         <span class="low-stock-name">{{ product.description }}</span>
         <strong class="low-stock-qty" [class.critical]="product.stockQuantity === 0">
-          {{ product.stockQuantity }} un.
+          {{ formatStock(product.stockQuantity, product.unit) }}
         </strong>
       </div>
     </div>
@@ -321,11 +327,11 @@
         <div class="stock-details">
           <div class="stock-detail-row">
             <span>Estoque atual</span>
-            <strong class="stock-zero">{{ outOfStockProduct.stockQuantity ?? 0 }} un.</strong>
+            <strong class="stock-zero">{{ formatStock(outOfStockProduct.stockQuantity, outOfStockProduct.unit) }}</strong>
           </div>
           <div class="stock-detail-row">
             <span>Quantidade solicitada</span>
-            <strong>{{ outOfStockRequestedQty }} un.</strong>
+            <strong>{{ formatStock(outOfStockRequestedQty, outOfStockProduct.unit) }}</strong>
           </div>
         </div>
         <p class="out-of-stock-question">

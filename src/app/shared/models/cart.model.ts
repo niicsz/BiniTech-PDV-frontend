@@ -1,3 +1,5 @@
+import { ProductUnit } from '../utils/quantity';
+
 export interface CartItem {
   productId: string;
   barcode: string;
@@ -6,5 +8,5 @@ export interface CartItem {
   unitPrice: number;
   subtotal: number;
   stockQuantity?: number;
+  unit?: ProductUnit;
 }
-
