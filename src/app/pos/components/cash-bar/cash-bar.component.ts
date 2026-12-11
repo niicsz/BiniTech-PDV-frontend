@@ -149,7 +149,7 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
             <mat-label>Dinheiro contado na gaveta (R$)</mat-label>
             <input matInput #amountField type="number" min="0" step="0.01" class="amount-input"
                    [(ngModel)]="amount" (keydown.enter)="confirmClose()" />
-            <mat-hint>{{ blindCount ? 'Conte as notas e moedas. A conferência aparece depois de fechar.' : 'Deixe em branco para fechar sem conferência.' }}</mat-hint>
+            <mat-hint>{{ blindCount ? 'Conte as notas e moedas. Só o administrador vê a conferência.' : 'Deixe em branco para fechar sem conferência.' }}</mat-hint>
           </mat-form-field>
           <p class="difference" *ngIf="!blindCount && amount !== null && amount !== undefined"
              [class.short]="previewDifference() < 0" [class.over]="previewDifference() > 0">
@@ -177,7 +177,9 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
           </div>
           <div class="summary">
             <div class="line"><span>Total vendido</span><strong>R$ {{ closedSession.summary?.salesTotal ?? 0 | number: '1.2-2' }}</strong></div>
-            <div class="line"><span>Dinheiro esperado</span><strong>R$ {{ closedSession.summary?.expectedCash ?? 0 | number: '1.2-2' }}</strong></div>
+            <div class="line" *ngIf="closedSession.summary?.expectedCash !== null && closedSession.summary?.expectedCash !== undefined">
+              <span>Dinheiro esperado</span><strong>R$ {{ closedSession.summary?.expectedCash | number: '1.2-2' }}</strong>
+            </div>
             <div class="line" *ngIf="closedSession.countedAmount !== null && closedSession.countedAmount !== undefined">
               <span>Dinheiro contado</span><strong>R$ {{ closedSession.countedAmount | number: '1.2-2' }}</strong>
             </div>
@@ -186,6 +188,7 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
              [class.short]="closedSession.difference < 0" [class.over]="closedSession.difference > 0">
             {{ differenceLabel(closedSession.difference) }}
           </p>
+          <p class="blind-note" *ngIf="blindCount">Contagem registrada. A conferência do caixa fica com o administrador.</p>
           <div class="actions">
             <button mat-stroked-button type="button" (click)="printClosed()"><mat-icon>print</mat-icon> Imprimir</button>
             <span class="spacer"></span>
@@ -252,6 +255,7 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
     .difference.short { background: var(--danger-bg); color: var(--danger); }
     .difference.over { background: rgba(200, 136, 31, 0.12); color: var(--text); }
     .difference.big { font-size: 18px; text-align: center; padding: 14px; }
+    .blind-note { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface-alt); color: var(--text-secondary); text-align: center; }
   `],
 })
 export class CashBarComponent implements OnInit {

@@ -50,8 +50,8 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
       <div class="totals" *ngIf="sessions.length > 0">
         <div class="tile"><span>Turnos</span><strong>{{ sessions.length }}</strong></div>
         <div class="tile"><span>Vendido</span><strong>R$ {{ totalSold() | number: '1.2-2' }}</strong></div>
-        <div class="tile"><span>Sangrias</span><strong>R$ {{ totalWithdrawals() | number: '1.2-2' }}</strong></div>
-        <div class="tile" [class.short]="totalDifference() < 0" [class.over]="totalDifference() > 0">
+        <div class="tile" *ngIf="isAdmin"><span>Sangrias</span><strong>R$ {{ totalWithdrawals() | number: '1.2-2' }}</strong></div>
+        <div class="tile" *ngIf="isAdmin" [class.short]="totalDifference() < 0" [class.over]="totalDifference() > 0">
           <span>Diferença</span><strong>R$ {{ totalDifference() | number: '1.2-2' }}</strong>
         </div>
       </div>
@@ -69,9 +69,9 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
               <th>Abertura</th>
               <th>Fechamento</th>
               <th class="num">Vendido</th>
-              <th class="num">Esperado</th>
+              <th class="num" *ngIf="isAdmin">Esperado</th>
               <th class="num">Contado</th>
-              <th class="num">Diferença</th>
+              <th class="num" *ngIf="isAdmin">Diferença</th>
               <th></th>
             </tr>
           </thead>
@@ -84,9 +84,9 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
                 <ng-template #openTag><span class="tag open">Aberto</span></ng-template>
               </td>
               <td class="num">R$ {{ session.summary?.salesTotal ?? 0 | number: '1.2-2' }}</td>
-              <td class="num">R$ {{ session.summary?.expectedCash ?? 0 | number: '1.2-2' }}</td>
+              <td class="num" *ngIf="isAdmin">R$ {{ session.summary?.expectedCash ?? 0 | number: '1.2-2' }}</td>
               <td class="num">{{ session.countedAmount === null || session.countedAmount === undefined ? '—' : ('R$ ' + (session.countedAmount | number: '1.2-2')) }}</td>
-              <td class="num" [class.short]="(session.difference ?? 0) < 0" [class.over]="(session.difference ?? 0) > 0">
+              <td class="num" *ngIf="isAdmin" [class.short]="(session.difference ?? 0) < 0" [class.over]="(session.difference ?? 0) > 0">
                 {{ session.difference === null || session.difference === undefined ? '—' : ('R$ ' + (session.difference | number: '1.2-2')) }}
               </td>
               <td><mat-icon class="chevron">chevron_right</mat-icon></td>
@@ -114,11 +114,13 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
           <div class="line sub" *ngFor="let entry of selected.summary?.receivedByMethod ?? []">
             <span>{{ methodLabel(entry.method) }}</span><span>R$ {{ entry.amount | number: '1.2-2' }}</span>
           </div>
-          <div class="line divider"><span>Troco inicial</span><span>R$ {{ selected.openingAmount | number: '1.2-2' }}</span></div>
-          <div class="line sub"><span>Suprimentos</span><span>+ R$ {{ selected.summary?.supplies ?? 0 | number: '1.2-2' }}</span></div>
-          <div class="line sub"><span>Sangrias</span><span>- R$ {{ selected.summary?.withdrawals ?? 0 | number: '1.2-2' }}</span></div>
-          <div class="line sub" *ngIf="(selected.summary?.cashRefunds ?? 0) > 0"><span>Devoluções em dinheiro</span><span>- R$ {{ selected.summary?.cashRefunds | number: '1.2-2' }}</span></div>
-          <div class="line total"><span>Dinheiro esperado</span><strong>R$ {{ selected.summary?.expectedCash ?? 0 | number: '1.2-2' }}</strong></div>
+          <ng-container *ngIf="isAdmin">
+            <div class="line divider"><span>Troco inicial</span><span>R$ {{ selected.openingAmount | number: '1.2-2' }}</span></div>
+            <div class="line sub"><span>Suprimentos</span><span>+ R$ {{ selected.summary?.supplies ?? 0 | number: '1.2-2' }}</span></div>
+            <div class="line sub"><span>Sangrias</span><span>- R$ {{ selected.summary?.withdrawals ?? 0 | number: '1.2-2' }}</span></div>
+            <div class="line sub" *ngIf="(selected.summary?.cashRefunds ?? 0) > 0"><span>Devoluções em dinheiro</span><span>- R$ {{ selected.summary?.cashRefunds | number: '1.2-2' }}</span></div>
+            <div class="line total"><span>Dinheiro esperado</span><strong>R$ {{ selected.summary?.expectedCash ?? 0 | number: '1.2-2' }}</strong></div>
+          </ng-container>
           <div class="line" *ngIf="selected.countedAmount !== null && selected.countedAmount !== undefined">
             <span>Dinheiro contado</span><strong>R$ {{ selected.countedAmount | number: '1.2-2' }}</strong>
           </div>

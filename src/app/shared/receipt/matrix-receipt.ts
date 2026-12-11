@@ -213,6 +213,14 @@ function differenceLabel(difference: number): string {
 
 function cashDrawerLines(session: CashSessionDTO, width: number): string[] {
   const summary = session.summary;
+  const counted = session.countedAmount !== null && session.countedAmount !== undefined;
+  if (summary?.expectedCash === null || summary?.expectedCash === undefined) {
+    return [
+      center('DINHEIRO NA GAVETA', width),
+      ...(counted ? [columns('CONTADO R$', money(session.countedAmount), width)] : []),
+      ...wrap('Conferencia com o administrador.', width),
+    ];
+  }
   const lines = [
     center('DINHEIRO NA GAVETA', width),
     columns('Troco inicial', money(session.openingAmount), width),
@@ -222,7 +230,7 @@ function cashDrawerLines(session: CashSessionDTO, width: number): string[] {
     columns('Devolucoes em dinheiro', `- ${money(summary?.cashRefunds)}`, width),
     columns('ESPERADO R$', money(summary?.expectedCash), width),
   ];
-  if (session.countedAmount !== null && session.countedAmount !== undefined) {
+  if (counted) {
     const difference = session.difference ?? 0;
     lines.push(
       columns('CONTADO R$', money(session.countedAmount), width),
