@@ -242,8 +242,9 @@ export class DeliveryCouponsComponent implements OnInit {
     const code = this.form.code.trim().toUpperCase();
     if (!/^[A-Z0-9-]{3,20}$/.test(code)) return 'O código deve ter de 3 a 20 letras, números ou hífen, sem espaço.';
     const value = Number(this.form.value);
-    if (this.form.kind === 'PERCENT' && !(value >= 1 && value <= 90)) return 'O desconto em porcentagem deve ficar entre 1% e 90%.';
-    if (this.form.kind === 'FIXED' && !(value > 0)) return 'Informe um desconto em reais maior que zero.';
+    if (!Number.isFinite(value)) return 'Informe o valor do desconto.';
+    if (this.form.kind === 'PERCENT' && (value < 1 || value > 90)) return 'O desconto em porcentagem deve ficar entre 1% e 90%.';
+    if (this.form.kind === 'FIXED' && value <= 0) return 'Informe um desconto em reais maior que zero.';
     if (this.form.startsOn && this.form.endsOn && this.form.endsOn < this.form.startsOn) return 'A data final não pode ser antes da inicial.';
     if (this.form.maxUses !== null && this.form.maxUses !== undefined && String(this.form.maxUses) !== '' && Number(this.form.maxUses) < 1) {
       return 'O limite de usos deve ser de pelo menos 1.';
