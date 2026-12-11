@@ -17,6 +17,7 @@ import { Subscription, interval, startWith } from 'rxjs';
 import { AuthService } from '../auth/services/auth.service';
 import { DeliveryFeatureService } from './delivery-feature.service';
 import { ImageUploadComponent } from '../shared/components/image-upload.component';
+import { DeliveryCouponsComponent } from './delivery-coupons.component';
 import {
   DeliveryImageKind,
   DeliveryOrder,
@@ -45,7 +46,7 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
 @Component({
   selector: 'app-delivery-admin',
   standalone: true,
-  imports: [
+  imports: [DeliveryCouponsComponent, 
     CommonModule,
     FormsModule,
     RouterLink,
@@ -105,6 +106,7 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
             Pedidos @if (newCount() > 0) { <span class="pill">{{ newCount() }}</span> }
           </button>
           @if (canManage) {
+            <button type="button" role="tab" [class.on]="tab() === 'coupons'" (click)="tab.set('coupons')">Cupons</button>
             <button type="button" role="tab" [class.on]="tab() === 'settings'" (click)="tab.set('settings')">Configuração</button>
           }
         </nav>
@@ -178,6 +180,9 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
                   @if (order.notes) { <p class="notes">Obs.: {{ order.notes }}</p> }
 
                   <dl class="totals">
+                    @if ((order.discount ?? 0) > 0) {
+                      <div><dt>Cupom {{ order.couponCode }}</dt><dd>- {{ money(order.discount ?? 0) }}</dd></div>
+                    }
                     @if (order.fulfillment === 'DELIVERY') {
                       <div><dt>Taxa de entrega</dt><dd>{{ money(order.deliveryFee) }}</dd></div>
                     }
@@ -203,7 +208,7 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
                         </mat-select>
                       </mat-form-field>
                       }
-                      <p class="hint">A venda entra no caixa com {{ money(order.subtotal) }} em produtos e baixa o estoque. A taxa de entrega fica só no pedido.</p>
+                      <p class="hint">A venda entra no caixa com {{ money(order.subtotal - (order.discount ?? 0)) }} em produtos{{ (order.discount ?? 0) > 0 ? ', já com o desconto do cupom,' : '' }} e baixa o estoque. A taxa de entrega fica só no pedido.</p>
                       <div class="row">
                         <button mat-stroked-button type="button" (click)="completing.set(null)">Voltar</button>
                         <button mat-flat-button color="primary" type="button" (click)="complete(order)" [disabled]="busy() === order.id">Lançar venda</button>
@@ -237,6 +242,10 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
               }
             </div>
           }
+        }
+
+        @if (tab() === 'coupons' && canManage) {
+          <app-delivery-coupons />
         }
 
         @if (tab() === 'settings' && canManage) {
@@ -448,7 +457,7 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
   saving = signal(false);
   busy = signal<string | null>(null);
   completing = signal<string | null>(null);
-  tab = signal<'orders' | 'settings'>('orders');
+  tab = signal<'orders' | 'coupons' | 'settings'>('orders');
   filter = signal<OrderFilter>('active');
   imageBusy = signal<DeliveryImageKind | null>(null);
   imageError = signal<DeliveryImageKind | null>(null);
