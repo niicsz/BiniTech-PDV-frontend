@@ -349,7 +349,7 @@
   </div>
 
   <div class="scale-overlay" *ngIf="showScaleSettings" (click)="closeScaleSettings()" (keydown.escape)="closeScaleSettings()">
-    <div class="scale-dialog" role="dialog" aria-modal="true" aria-labelledby="scale-title" (click)="$event.stopPropagation()">
+    <dialog open class="scale-dialog" aria-labelledby="scale-title" (click)="$event.stopPropagation()" (keydown.escape)="closeScaleSettings()">
       <h3 id="scale-title"><mat-icon>scale</mat-icon> Etiqueta da balança</h3>
       <p class="scale-help">
         Balanças como Toledo e Filizola imprimem um código de barras que começa com 2, traz o código do produto e o preço ou o peso.
@@ -382,6 +382,6 @@
         <button mat-stroked-button type="button" (click)="closeScaleSettings()">Cancelar</button>
         <button mat-flat-button color="primary" type="button" [disabled]="scaleSaving" (click)="saveScaleSettings()">Salvar</button>
       </div>
-    </div>
+    </dialog>
   </div>
 </div>

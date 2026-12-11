@@ -167,7 +167,7 @@
         <mat-label>{{ isWeighed(quantityModalUnit) ? 'Peso em kg (ex.: 0,350)' : 'Nova Quantidade' }}</mat-label>
         <input #quantityInput matInput type="text" [attr.inputmode]="isWeighed(quantityModalUnit) ? 'decimal' : 'numeric'"
                autocomplete="off" [(ngModel)]="newQuantityText" (ngModelChange)="quantityError = ''"
-               (keydown.enter)="confirmQuantity()" autofocus />
+               (keydown.enter)="confirmQuantity()" />
         <span matTextSuffix *ngIf="isWeighed(quantityModalUnit)">kg</span>
       </mat-form-field>
       <p class="quantity-error" *ngIf="quantityError" role="alert">{{ quantityError }}</p>

@@ -131,6 +131,17 @@ export class ProductListComponent implements OnInit {
     return this.authService.canManageAllProducts() || product.userId === this.authService.getUserId();
   }
 
+  private stockError(): string | null {
+    const stock = Number(this.form.stockQuantity);
+    if (!Number.isFinite(stock) || stock < 0) {
+      return 'O estoque deve ser igual ou maior que zero.';
+    }
+    if (isWeighed(this.form.unit)) {
+      return Math.abs(roundQuantity(stock) - stock) > 1e-9 ? 'O estoque em kg aceita no máximo 3 casas decimais.' : null;
+    }
+    return Number.isInteger(stock) ? null : 'Produto vendido por unidade precisa de estoque inteiro. Para frações, use a unidade KG.';
+  }
+
   private validateForm(): string | null {
     const f = this.form;
     if (!f.barcode?.trim()) return 'Informe o código de barras.';
@@ -138,16 +149,8 @@ export class ProductListComponent implements OnInit {
     if (!f.description?.trim()) return 'Informe a descrição do produto.';
     if (!(Number(f.price) > 0)) return 'Informe um preço de venda maior que zero.';
     if (Number(f.costPrice) < 0) return 'O preço de custo não pode ser negativo.';
-    const stock = Number(f.stockQuantity);
-    if (!Number.isFinite(stock) || stock < 0) {
-      return 'O estoque deve ser igual ou maior que zero.';
-    }
-    if (isWeighed(f.unit) && Math.abs(roundQuantity(stock) - stock) > 1e-9) {
-      return 'O estoque em kg aceita no máximo 3 casas decimais.';
-    }
-    if (!isWeighed(f.unit) && !Number.isInteger(stock)) {
-      return 'Produto vendido por unidade precisa de estoque inteiro. Para frações, use a unidade KG.';
-    }
+    const stockProblem = this.stockError();
+    if (stockProblem) return stockProblem;
     if (f.ncm?.trim() && !/^\d{8}$/.test(f.ncm.trim())) return 'O NCM deve ter 8 dígitos.';
     if (f.cfop?.trim() && !/^\d{4}$/.test(f.cfop.trim())) return 'O CFOP deve ter 4 dígitos.';
     if (f.csosn?.trim() && !/^\d{3}$/.test(f.csosn.trim())) return 'O CSOSN deve ter 3 dígitos.';
