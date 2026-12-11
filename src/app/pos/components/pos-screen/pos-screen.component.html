@@ -24,6 +24,10 @@
       <kbd>{{ s.key }}</kbd>
       <span>{{ s.label }}</span>
     </div>
+    <button type="button" class="shortcut-help-trigger" (click)="showShortcutsHelp = true" aria-label="Ver todos os atalhos do caixa">
+      <kbd>?</kbd>
+      <span>Atalhos</span>
+    </button>
   </div>
 
   <app-cash-bar
@@ -148,6 +152,24 @@
       </div>
     </div>
   </div>
+</div>
+
+<div class="modal-overlay" *ngIf="showShortcutsHelp" (click)="showShortcutsHelp = false">
+  <mat-card class="modal-content modal-md shortcuts-help" (click)="$event.stopPropagation()" appearance="outlined" role="dialog" aria-modal="true" aria-labelledby="shortcuts-help-title">
+    <div class="modal-header">
+      <mat-icon class="modal-header-icon">keyboard</mat-icon>
+      <h3 id="shortcuts-help-title">Atalhos do caixa</h3>
+    </div>
+    <div class="shortcuts-help-list">
+      <div class="shortcuts-help-row" *ngFor="let shortcut of keyboardShortcuts">
+        <kbd>{{ shortcut.key }}</kbd>
+        <span>{{ shortcut.description }}</span>
+      </div>
+    </div>
+    <mat-card-actions align="end">
+      <button mat-flat-button color="primary" type="button" (click)="showShortcutsHelp = false">Fechar</button>
+    </mat-card-actions>
+  </mat-card>
 </div>
 
 <div class="modal-overlay" *ngIf="showQuantityModal" (click)="closeQuantityModal()">
