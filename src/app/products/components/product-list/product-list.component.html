@@ -11,6 +11,9 @@
       </div>
     </div>
     <div class="header-actions">
+      <button mat-stroked-button type="button" *ngIf="canConfigureScale()" (click)="openScaleSettings()">
+        <mat-icon>scale</mat-icon> Etiqueta da balança
+      </button>
       <a mat-stroked-button class="btn-import-products" routerLink="/products/import">
         <mat-icon>upload_file</mat-icon> Importar produtos
       </a>
@@ -106,8 +109,17 @@
             <mat-icon matPrefix>money_off</mat-icon>
           </mat-form-field>
           <mat-form-field appearance="outline">
-            <mat-label>Estoque</mat-label>
-            <input matInput type="number" min="0" [(ngModel)]="form.stockQuantity" name="stockQuantity" required />
+            <mat-label>Vendido por</mat-label>
+            <mat-select [(ngModel)]="form.unit" name="unit">
+              <mat-option value="UN">Unidade (UN)</mat-option>
+              <mat-option value="KG">Quilo (KG)</mat-option>
+            </mat-select>
+            <mat-icon matPrefix>scale</mat-icon>
+            <mat-hint *ngIf="isWeighed(form.unit)">Preço por quilo. No caixa, informe o peso ou leia a etiqueta da balança.</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ isWeighed(form.unit) ? 'Estoque (kg)' : 'Estoque' }}</mat-label>
+            <input matInput type="number" min="0" [step]="isWeighed(form.unit) ? 0.001 : 1" [(ngModel)]="form.stockQuantity" name="stockQuantity" required />
             <mat-icon matPrefix>inventory</mat-icon>
           </mat-form-field>
           <mat-form-field appearance="outline">
@@ -258,14 +270,14 @@
               <span class="category-tag category-none" *ngIf="!product.category">Sem Categoria</span>
               <mat-icon class="delivery-flag" *ngIf="deliveryAvailable() && product.deliveryVisible" matTooltip="No cardápio do delivery">delivery_dining</mat-icon>
             </td>
-            <td class="text-right price-cell">R$ {{ product.price | number:'1.2-2' }}</td>
+            <td class="text-right price-cell">R$ {{ product.price | number:'1.2-2' }}{{ isWeighed(product.unit) ? '/kg' : '' }}</td>
             <td class="text-right cost-cell">R$ {{ product.costPrice | number:'1.2-2' }}</td>
             <td class="text-center">
               <span class="stock-badge"
                     [class.stock-ok]="(product.stockQuantity ?? 0) > 10"
                     [class.stock-low]="(product.stockQuantity ?? 0) > 0 && (product.stockQuantity ?? 0) <= 10"
                     [class.stock-out]="(product.stockQuantity ?? 0) === 0">
-                {{ product.stockQuantity }}
+                {{ formatStock(product.stockQuantity, product.unit) }}
               </span>
             </td>
             <td class="text-center">
@@ -334,5 +346,42 @@
       <span class="page-info">Página {{ currentPage }} de {{ totalPages }}</span>
     </div>
 
+  </div>
+
+  <div class="scale-overlay" *ngIf="showScaleSettings" (click)="closeScaleSettings()" (keydown.escape)="closeScaleSettings()">
+    <div class="scale-dialog" role="dialog" aria-modal="true" aria-labelledby="scale-title" (click)="$event.stopPropagation()">
+      <h3 id="scale-title"><mat-icon>scale</mat-icon> Etiqueta da balança</h3>
+      <p class="scale-help">
+        Balanças como Toledo e Filizola imprimem um código de barras que começa com 2, traz o código do produto e o preço ou o peso.
+        Cadastre o produto em KG usando o código da balança no campo código de barras.
+      </p>
+      <mat-slide-toggle [(ngModel)]="scaleSettings.enabled" name="scaleEnabled">Ler etiquetas da balança no caixa</mat-slide-toggle>
+      <div class="scale-fields">
+        <mat-form-field appearance="outline">
+          <mat-label>A etiqueta traz</mat-label>
+          <mat-select [(ngModel)]="scaleSettings.valueType" name="scaleValueType" [disabled]="!scaleSettings.enabled">
+            <mat-option value="PRICE">O preço total</mat-option>
+            <mat-option value="WEIGHT">O peso</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Dígitos do código do produto</mat-label>
+          <mat-select [(ngModel)]="scaleSettings.codeLength" name="scaleCodeLength" [disabled]="!scaleSettings.enabled">
+            <mat-option [value]="4">4 dígitos</mat-option>
+            <mat-option [value]="5">5 dígitos</mat-option>
+            <mat-option [value]="6">6 dígitos</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <p class="scale-example" *ngIf="scaleSettings.enabled">
+        Formato: <code>{{ scaleExample() }}</code>
+        <span>2 = etiqueta da balança · C = código do produto · V = {{ scaleSettings.valueType === 'PRICE' ? 'preço em centavos' : 'peso em gramas' }} · D = dígito verificador</span>
+      </p>
+      <p class="scale-error" *ngIf="scaleError" role="alert">{{ scaleError }}</p>
+      <div class="scale-actions">
+        <button mat-stroked-button type="button" (click)="closeScaleSettings()">Cancelar</button>
+        <button mat-flat-button color="primary" type="button" [disabled]="scaleSaving" (click)="saveScaleSettings()">Salvar</button>
+      </div>
+    </div>
   </div>
 </div>

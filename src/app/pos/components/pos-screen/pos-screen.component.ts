@@ -14,6 +14,18 @@ import { SaleService } from '../../services/sale.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { CartItem } from '../../../shared/models/cart.model';
 import {
+  ProductUnit,
+  SCALE_LABEL_PATTERN,
+  formatQuantity,
+  formatStock,
+  isWeighed,
+  lineSubtotal,
+  parseQuantity,
+  quantityInputValue,
+  roundQuantity
+} from '../../../shared/utils/quantity';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
   ProductDTO, CreateSaleDTO, CreateSaleItemDTO,
   PaymentMethodEnum, SaleDTO, CreateProductDTO, CashSessionDTO, PreSaleDTO
 } from '../../../shared/models/api.models';
@@ -50,6 +62,7 @@ interface PixSaleContext {
 export class PosScreenComponent implements OnInit, OnDestroy {
 
   @ViewChild('barcodeInput') barcodeInput!: ElementRef<HTMLInputElement>;
+  @ViewChild('quantityInput') quantityInput?: ElementRef<HTMLInputElement>;
   @ViewChild(CashBarComponent) cashBar?: CashBarComponent;
   @ViewChild('preSaleInput') preSaleInput?: ElementRef<HTMLInputElement>;
 
@@ -77,7 +90,13 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   showQuantityModal = false;
   selectedCartIndex = -1;
-  newQuantity = 1;
+  newQuantityText = '';
+  quantityModalUnit: ProductUnit = 'UN';
+  weighedProduct: ProductDTO | null = null;
+  quantityError = '';
+  readonly formatQuantity = formatQuantity;
+  readonly formatStock = formatStock;
+  readonly isWeighed = isWeighed;
 
   showReceiptModal = false;
   lastSale: SaleDTO | null = null;
@@ -103,8 +122,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   showTwoFactorBanner = false;
 
   showLowStockAlert = false;
-  lowStockProducts: { description: string; stockQuantity: number }[] = [];
-  private pendingLowStockProducts: { description: string; stockQuantity: number }[] = [];
+  lowStockProducts: { description: string; stockQuantity: number; unit?: ProductUnit }[] = [];
+  private pendingLowStockProducts: { description: string; stockQuantity: number; unit?: ProductUnit }[] = [];
 
   showOutOfStockModal = false;
   outOfStockProduct: ProductDTO | null = null;
@@ -451,20 +470,48 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.productService.getByBarcode(barcode).subscribe({
-      next: (product: ProductDTO) => {
-        console.info('[PosScreen] Produto encontrado por barcode da API:', product.description);
-        if (product.active === false) {
-          this.showStatus(`Produto inativo: ${product.description}. Reative em Produtos para vender.`, 'error');
-          this.barcodeValue = '';
-          this.hideDropdown();
-          this.focusBarcode();
+    if (SCALE_LABEL_PATTERN.test(barcode)) {
+      this.lookupScaleLabel(barcode);
+      return;
+    }
+    this.lookupBarcode(barcode);
+  }
+
+  private lookupScaleLabel(barcode: string): void {
+    this.productService.getByScaleLabel(barcode).subscribe({
+      next: match => this.addScannedProduct(match.product, match.quantity),
+      error: (err: HttpErrorResponse) => {
+        if (err.status === 404) {
+          this.lookupBarcode(barcode);
           return;
         }
-        this.addToCart(product);
+        this.showStatus(err.error?.message || 'Não foi possível ler a etiqueta da balança.', 'error');
         this.barcodeValue = '';
         this.hideDropdown();
         this.focusBarcode();
+      }
+    });
+  }
+
+  private addScannedProduct(product: ProductDTO, quantity?: number): void {
+    this.barcodeValue = '';
+    this.hideDropdown();
+    if (product.active === false) {
+      this.showStatus(`Produto inativo: ${product.description}. Reative em Produtos para vender.`, 'error');
+      this.focusBarcode();
+      return;
+    }
+    this.addToCart(product, quantity);
+    if (!this.showQuantityModal) {
+      this.focusBarcode();
+    }
+  }
+
+  private lookupBarcode(barcode: string): void {
+    this.productService.getByBarcode(barcode).subscribe({
+      next: (product: ProductDTO) => {
+        console.info('[PosScreen] Produto encontrado por barcode da API:', product.description);
+        this.addScannedProduct(product);
       },
       error: () => {
         console.warn('[PosScreen] Produto não encontrado por barcode:', barcode);
@@ -485,35 +532,51 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.focusBarcode();
   }
 
-  addToCart(product: ProductDTO): void {
+  addToCart(product: ProductDTO, quantity?: number): void {
+    if (isWeighed(product.unit) && quantity === undefined) {
+      this.askWeight(product);
+      return;
+    }
+    const requested = roundQuantity(quantity ?? 1);
     const existing = this.cart.find(item => item.productId === product.id);
     const currentQtyInCart = existing ? existing.quantity : 0;
-    const newTotalQty = currentQtyInCart + 1;
+    const newTotalQty = roundQuantity(currentQtyInCart + requested);
     const availableStock = product.stockQuantity ?? 0;
 
     if (newTotalQty > availableStock) {
       this.outOfStockProduct = product;
-      this.outOfStockRequestedQty = 1;
+      this.outOfStockRequestedQty = requested;
       this.showOutOfStockModal = true;
       return;
     }
 
-    this.doAddToCart(product);
+    this.doAddToCart(product, false, requested);
   }
 
-  private doAddToCart(product: ProductDTO, forceSkipStock = false): void {
+  private askWeight(product: ProductDTO): void {
+    this.weighedProduct = product;
+    this.quantityModalUnit = 'KG';
+    this.newQuantityText = '';
+    this.quantityError = '';
+    this.showQuantityModal = true;
+    this.focusQuantity();
+  }
+
+  private doAddToCart(product: ProductDTO, forceSkipStock = false, quantity = 1): void {
     const existing = this.cart.find(item => item.productId === product.id);
+    const unit: ProductUnit = product.unit ?? 'UN';
     if (existing) {
-      existing.quantity += 1;
-      existing.subtotal = existing.quantity * existing.unitPrice;
+      existing.quantity = roundQuantity(existing.quantity + quantity);
+      existing.subtotal = lineSubtotal(existing.unitPrice, existing.quantity);
     } else {
       this.cart.push({
         productId: product.id!,
         barcode: product.barcode || '',
         description: product.description || '',
-        quantity: 1,
+        quantity,
+        unit,
         unitPrice: product.price || 0,
-        subtotal: product.price || 0,
+        subtotal: lineSubtotal(product.price || 0, quantity),
         stockQuantity: product.stockQuantity ?? 0
       });
     }
@@ -521,7 +584,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       this.hasOutOfStockItems = true;
     }
     this.recalculateTotal();
-    this.showStatus(`${product.description} adicionado ao carrinho`, 'success');
+    const added = isWeighed(unit) ? ` (${formatQuantity(quantity, unit)})` : '';
+    this.showStatus(`${product.description}${added} adicionado ao carrinho`, 'success');
   }
 
   confirmAddStockAndSell(): void {
@@ -529,7 +593,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     const product = this.outOfStockProduct;
     const existing = this.cart.find(item => item.productId === product.id);
     const currentQtyInCart = existing ? existing.quantity : 0;
-    const needed = currentQtyInCart + this.outOfStockRequestedQty;
+    const needed = roundQuantity(currentQtyInCart + this.outOfStockRequestedQty);
     const currentStock = product.stockQuantity ?? 0;
     const newStock = needed > currentStock ? needed : currentStock;
 
@@ -539,6 +603,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       price: product.price!,
       costPrice: product.costPrice || 0,
       stockQuantity: newStock,
+      unit: product.unit ?? 'UN',
       category: product.category || '',
       active: product.active ?? true
     };
@@ -549,7 +614,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
         const idx = this.allProducts.findIndex(p => p.id === product.id);
         if (idx >= 0) this.allProducts[idx] = updated;
         this.outOfStockProduct!.stockQuantity = updated.stockQuantity;
-        this.doAddToCart(this.outOfStockProduct!);
+        this.doAddToCart(this.outOfStockProduct!, false, this.outOfStockRequestedQty);
         this.closeOutOfStockModal();
       },
       error: () => {
@@ -562,7 +627,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   confirmSellWithoutStock(): void {
     if (!this.outOfStockProduct) return;
-    this.doAddToCart(this.outOfStockProduct, true);
+    this.doAddToCart(this.outOfStockProduct, true, this.outOfStockRequestedQty);
     this.closeOutOfStockModal();
   }
 
@@ -597,7 +662,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   }
 
   recalculateTotal(): void {
-    this.total = this.cart.reduce((sum, item) => sum + item.subtotal, 0);
+    this.total = this.cart.reduce((sum, item) => sum + Math.round(item.subtotal * 100), 0) / 100;
   }
 
   cancelSale(): void {
@@ -683,8 +748,9 @@ export class PosScreenComponent implements OnInit, OnDestroy {
         barcode: product.barcode || '',
         description: product.description || item.description,
         quantity: item.quantity,
+        unit: product.unit ?? 'UN',
         unitPrice,
-        subtotal: unitPrice * item.quantity,
+        subtotal: lineSubtotal(unitPrice, item.quantity),
         stockQuantity: product.stockQuantity ?? 0
       };
     });
@@ -732,26 +798,46 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     if (this.selectedCartIndex < 0) {
       this.selectedCartIndex = this.cart.length - 1;
     }
-    this.newQuantity = this.cart[this.selectedCartIndex].quantity;
+    const item = this.cart[this.selectedCartIndex];
+    this.weighedProduct = null;
+    this.quantityModalUnit = item.unit ?? 'UN';
+    this.newQuantityText = quantityInputValue(item.quantity, this.quantityModalUnit);
+    this.quantityError = '';
     this.showQuantityModal = true;
+    this.focusQuantity();
   }
 
   confirmQuantity(): void {
-    if (this.newQuantity < 1) {
-      this.showStatus('Quantidade deve ser pelo menos 1.', 'error');
+    const quantity = parseQuantity(this.newQuantityText, this.quantityModalUnit);
+    if (quantity === null) {
+      this.quantityError = isWeighed(this.quantityModalUnit)
+        ? 'Informe o peso em kg, com até 3 casas. Ex.: 0,350'
+        : 'Informe uma quantidade inteira maior que zero.';
+      return;
+    }
+    if (this.weighedProduct) {
+      const product = this.weighedProduct;
+      this.weighedProduct = null;
+      this.showQuantityModal = false;
+      this.addToCart(product, quantity);
+      if (!this.showOutOfStockModal) {
+        this.focusBarcode();
+      }
       return;
     }
     const item = this.cart[this.selectedCartIndex];
-    item.quantity = this.newQuantity;
-    item.subtotal = item.quantity * item.unitPrice;
+    item.quantity = quantity;
+    item.subtotal = lineSubtotal(item.unitPrice, item.quantity);
     this.recalculateTotal();
     this.showQuantityModal = false;
-    this.showStatus(`Quantidade de "${item.description}" alterada para ${item.quantity}`, 'success');
+    this.showStatus(`Quantidade de "${item.description}" alterada para ${formatQuantity(item.quantity, item.unit)}`, 'success');
     this.focusBarcode();
   }
 
   closeQuantityModal(): void {
     this.showQuantityModal = false;
+    this.weighedProduct = null;
+    this.quantityError = '';
     this.focusBarcode();
   }
 
@@ -774,7 +860,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   onPaymentsConfirmed(confirmation: PaymentConfirmation): void {
     const items: CreateSaleItemDTO[] = this.cart.map(item => ({
       productId: item.productId,
-      quantity: item.quantity
+      quantity: roundQuantity(item.quantity)
     }));
 
     const soldProductIds = this.cart.map(item => item.productId);
@@ -923,7 +1009,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
           .filter(p => (p.stockQuantity ?? 0) < 5)
           .map(p => ({
             description: p.description || 'Sem descrição',
-            stockQuantity: p.stockQuantity ?? 0
+            stockQuantity: p.stockQuantity ?? 0,
+            unit: p.unit
           }));
 
         if (lowStock.length > 0) {
@@ -974,8 +1061,19 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   focusBarcode(): void {
     setTimeout(() => {
+      if (this.showQuantityModal) {
+        return;
+      }
       this.barcodeInput?.nativeElement?.focus();
     }, 50);
+  }
+
+  private focusQuantity(): void {
+    setTimeout(() => {
+      const input = this.quantityInput?.nativeElement;
+      input?.focus();
+      input?.select();
+    }, 60);
   }
 
   onCashSessionChange(session: CashSessionDTO | null): void {
@@ -1012,6 +1110,6 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   }
 
   getTotalQty(): number {
-    return this.cart.reduce((sum, item) => sum + item.quantity, 0);
+    return this.cart.reduce((sum, item) => sum + (isWeighed(item.unit) ? 1 : item.quantity), 0);
   }
 }

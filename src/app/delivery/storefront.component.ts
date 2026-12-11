@@ -112,7 +112,7 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
                           </span>
                         }
                         <span class="p-name">{{ product.description }}</span>
-                        <span class="p-price">{{ product.available ? money(product.price) : 'Esgotado' }}</span>
+                        <span class="p-price">{{ product.available ? money(product.price) + (product.unit === 'KG' ? '/kg' : '') : 'Esgotado' }}</span>
                         @if (inCart(product.id) > 0) { <span class="p-qty">{{ inCart(product.id) }}</span> }
                       </button>
                     </li>
@@ -249,7 +249,7 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
               <img class="sheet-photo" [src]="photo" [alt]="product.description" />
             }
             <h3>{{ product.description }}</h3>
-            <p class="money big">{{ money(product.price) }}</p>
+            <p class="money big">{{ money(product.price) }}{{ product.unit === 'KG' ? '/kg' : '' }}</p>
             <label>Observação<input [(ngModel)]="draftNotes" name="draftNotes" maxlength="140" placeholder="Ex.: bem gelada, sem cebola" /></label>
             <div class="sheet-actions">
               <div class="stepper">

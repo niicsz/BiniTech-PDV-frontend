@@ -1,3 +1,7 @@
+import { ProductUnit } from '../utils/quantity';
+
+export type { ProductUnit } from '../utils/quantity';
+
 export interface ProductDTO {
   id?: string;
   barcode?: string;
@@ -5,6 +9,7 @@ export interface ProductDTO {
   price?: number;
   costPrice?: number;
   stockQuantity?: number;
+  unit?: ProductUnit;
   active?: boolean;
   category?: string;
   ncm?: string | null;
@@ -23,6 +28,7 @@ export interface CreateProductDTO {
   price: number;
   costPrice: number;
   stockQuantity: number;
+  unit?: ProductUnit;
   category: string;
   ncm?: string | null;
   cfop?: string | null;
@@ -85,6 +91,7 @@ export interface ProductSalesSummaryDTO {
   productId?: string;
   productDescription?: string;
   quantity?: number;
+  unit?: ProductUnit;
   totalAmount?: number;
   averagePrice?: number;
 }
@@ -93,6 +100,7 @@ export interface SaleItemDTO {
   productId?: string;
   productDescription?: string;
   quantity?: number;
+  unit?: ProductUnit;
   unitPrice?: number;
   costPrice?: number;
   subtotal?: number;
@@ -256,4 +264,19 @@ export interface PreSaleDTO {
 export interface CreatePreSaleDTO {
   items: CreateSaleItemDTO[];
   notes?: string;
+}
+
+export type ScaleLabelValue = 'PRICE' | 'WEIGHT';
+
+export interface ScaleSettingsDTO {
+  enabled: boolean;
+  codeLength: number;
+  valueType: ScaleLabelValue;
+}
+
+export interface ScaleLabelMatchDTO {
+  product: ProductDTO;
+  quantity: number;
+  valueType: ScaleLabelValue;
+  labelValue: number;
 }

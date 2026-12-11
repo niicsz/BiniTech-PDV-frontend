@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, switchMap, map, tap } from 'rxjs';
-import { ProductDTO, CreateProductDTO } from '../../shared/models/api.models';
+import { ProductDTO, CreateProductDTO, ScaleLabelMatchDTO, ScaleSettingsDTO } from '../../shared/models/api.models';
 
 @Injectable({ providedIn: 'root' })
 export class ProductService {
@@ -41,6 +41,18 @@ export class ProductService {
   getByBarcode(barcode: string): Observable<ProductDTO> {
     console.info('[ProductService] Buscando produto por barcode:', barcode);
     return this.http.get<ProductDTO>(`${this.baseUrl}/barcode/${barcode}`);
+  }
+
+  getByScaleLabel(barcode: string): Observable<ScaleLabelMatchDTO> {
+    return this.http.get<ScaleLabelMatchDTO>(`${this.baseUrl}/scale-label/${encodeURIComponent(barcode)}`);
+  }
+
+  getScaleSettings(): Observable<ScaleSettingsDTO> {
+    return this.http.get<ScaleSettingsDTO>(`${this.baseUrl}/scale-settings`);
+  }
+
+  updateScaleSettings(settings: ScaleSettingsDTO): Observable<ScaleSettingsDTO> {
+    return this.http.put<ScaleSettingsDTO>(`${this.baseUrl}/scale-settings`, settings);
   }
 
   create(product: CreateProductDTO): Observable<ProductDTO> {

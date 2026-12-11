@@ -2,7 +2,7 @@ import { ProductSalesSummaryDTO } from '../../../shared/models/api.models';
 
 export const MAX_OUTFLOW_DAYS = 31;
 
-const CSV_HEADER = ['Produto', 'Quantidade', 'Preço médio (R$)', 'Valor total (R$)'];
+const CSV_HEADER = ['Produto', 'Quantidade', 'Preço médio (R$)', 'Valor total (R$)', 'Unidade'];
 const FORMULA_START = /^(?:[\s\p{Cc}]*[=+\-@]|[\t\r])/u;
 
 export function periodDays(startDate: string, endDate: string): number {
@@ -26,12 +26,21 @@ function text(value: string): string {
   return /[;"\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
+function quantity(row: ProductSalesSummaryDTO): string {
+  const value = Number(row.quantity) || 0;
+  if (row.unit === 'KG') {
+    return value.toFixed(3).replace('.', ',');
+  }
+  return String(Math.trunc(value));
+}
+
 export function buildProductOutflowCsv(rows: ProductSalesSummaryDTO[]): string {
   const lines = rows.map(row => [
     text(row.productDescription || 'Produto sem nome'),
-    String(Math.trunc(Number(row.quantity) || 0)),
+    quantity(row),
     money(row.averagePrice),
     money(row.totalAmount),
+    row.unit === 'KG' ? 'KG' : 'UN',
   ].join(';'));
   return [CSV_HEADER.join(';'), ...lines].join('\r\n') + '\r\n';
 }

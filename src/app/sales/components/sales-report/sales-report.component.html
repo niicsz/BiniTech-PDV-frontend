@@ -109,7 +109,7 @@
           <div class="ranking-item" *ngFor="let p of topProducts; let i = index">
             <span class="ranking-pos ranking-top">{{ i + 1 }}º</span>
             <span class="ranking-name">{{ p.name }}</span>
-            <span class="ranking-qty">{{ p.quantity }} un.</span>
+            <span class="ranking-qty">{{ isWeighed(p.unit) ? formatQuantity(p.quantity, p.unit) : p.quantity + ' un.' }}</span>
             <span class="ranking-revenue">R$ {{ p.revenue | number:'1.2-2' }}</span>
           </div>
           <div *ngIf="topProducts.length === 0" class="ranking-empty">Sem dados</div>
@@ -125,7 +125,7 @@
           <div class="ranking-item" *ngFor="let p of bottomProducts; let i = index">
             <span class="ranking-pos ranking-bottom">{{ i + 1 }}º</span>
             <span class="ranking-name">{{ p.name }}</span>
-            <span class="ranking-qty">{{ p.quantity }} un.</span>
+            <span class="ranking-qty">{{ isWeighed(p.unit) ? formatQuantity(p.quantity, p.unit) : p.quantity + ' un.' }}</span>
             <span class="ranking-revenue">R$ {{ p.revenue | number:'1.2-2' }}</span>
           </div>
           <div *ngIf="bottomProducts.length === 0" class="ranking-empty">Sem dados</div>
@@ -167,7 +167,7 @@
             <td class="col-date">{{ formatTimestamp(sale.timestamp) }}</td>
             <td class="col-products">
               <span class="product-tag" *ngFor="let item of sale.items">
-                {{ item.productDescription }} (x{{ item.quantity }})
+                {{ item.productDescription }} ({{ isWeighed(item.unit) ? formatQuantity(item.quantity, item.unit) : 'x' + item.quantity }})
               </span>
             </td>
             <td class="text-center">{{ sale.items?.length || 0 }}</td>
@@ -255,10 +255,10 @@
         </thead>
         <tbody>
           <tr *ngFor="let item of returnableItems">
-            <td>{{ item.description }}<span class="return-price">R$ {{ item.unitPrice | number:'1.2-2' }} un.</span></td>
-            <td class="text-center">{{ item.available }}</td>
+            <td>{{ item.description }}<span class="return-price">R$ {{ item.unitPrice | number:'1.2-2' }} {{ isWeighed(item.unit) ? '/kg' : 'un.' }}</span></td>
+            <td class="text-center">{{ formatQuantity(item.available, item.unit) }}</td>
             <td class="text-center">
-              <input class="return-qty" type="number" min="0" [max]="item.available" step="1"
+              <input class="return-qty" type="number" min="0" [max]="item.available" [step]="isWeighed(item.unit) ? 0.001 : 1"
                      [name]="'qty-' + item.productId" [(ngModel)]="returnQuantities[item.productId]"
                      [attr.aria-label]="'Quantidade a devolver de ' + item.description" />
             </td>

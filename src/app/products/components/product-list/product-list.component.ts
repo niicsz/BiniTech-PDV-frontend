@@ -13,7 +13,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ProductService } from '../../../pos/services/product.service';
-import { ProductDTO, CreateProductDTO } from '../../../shared/models/api.models';
+import { ProductDTO, CreateProductDTO, ScaleSettingsDTO } from '../../../shared/models/api.models';
+import { formatStock, isWeighed, roundQuantity } from '../../../shared/utils/quantity';
 import { AnalyticsService } from '../../../core/analytics.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { isValidBarcode } from '../../../core/barcode';
@@ -55,6 +56,7 @@ export class ProductListComponent implements OnInit {
     price: 0,
     costPrice: 0,
     stockQuantity: 0,
+    unit: 'UN',
     category: '',
     ncm: '',
     cfop: '',
@@ -78,6 +80,53 @@ export class ProductListComponent implements OnInit {
     private authService: AuthService
   ) {}
 
+  readonly formatStock = formatStock;
+  readonly isWeighed = isWeighed;
+  showScaleSettings = false;
+  scaleSaving = false;
+  scaleError = '';
+  scaleSettings: ScaleSettingsDTO = { enabled: false, codeLength: 4, valueType: 'PRICE' };
+
+  canConfigureScale(): boolean {
+    return this.authService.canManageAllProducts();
+  }
+
+  openScaleSettings(): void {
+    this.scaleError = '';
+    this.showScaleSettings = true;
+    this.productService.getScaleSettings().subscribe({
+      next: settings => this.scaleSettings = { ...settings },
+      error: () => this.scaleError = 'Não foi possível carregar a configuração da balança.'
+    });
+  }
+
+  closeScaleSettings(): void {
+    this.showScaleSettings = false;
+  }
+
+  saveScaleSettings(): void {
+    this.scaleSaving = true;
+    this.scaleError = '';
+    this.productService.updateScaleSettings(this.scaleSettings).subscribe({
+      next: saved => {
+        this.scaleSettings = { ...saved };
+        this.scaleSaving = false;
+        this.showScaleSettings = false;
+        this.showStatus(saved.enabled ? 'Etiqueta da balança ativada.' : 'Etiqueta da balança desativada.', 'success');
+      },
+      error: err => {
+        this.scaleSaving = false;
+        this.scaleError = err?.error?.message || 'Não foi possível salvar a configuração da balança.';
+      }
+    });
+  }
+
+  scaleExample(): string {
+    const code = '1234567'.slice(0, this.scaleSettings.codeLength).replace(/./g, 'C');
+    const valueDigits = 11 - this.scaleSettings.codeLength;
+    return '2' + code + 'V'.repeat(valueDigits) + 'D';
+  }
+
   canModify(product: ProductDTO): boolean {
     return this.authService.canManageAllProducts() || product.userId === this.authService.getUserId();
   }
@@ -89,8 +138,15 @@ export class ProductListComponent implements OnInit {
     if (!f.description?.trim()) return 'Informe a descrição do produto.';
     if (!(Number(f.price) > 0)) return 'Informe um preço de venda maior que zero.';
     if (Number(f.costPrice) < 0) return 'O preço de custo não pode ser negativo.';
-    if (!Number.isInteger(Number(f.stockQuantity)) || Number(f.stockQuantity) < 0) {
-      return 'O estoque deve ser um número inteiro igual ou maior que zero.';
+    const stock = Number(f.stockQuantity);
+    if (!Number.isFinite(stock) || stock < 0) {
+      return 'O estoque deve ser igual ou maior que zero.';
+    }
+    if (isWeighed(f.unit) && Math.abs(roundQuantity(stock) - stock) > 1e-9) {
+      return 'O estoque em kg aceita no máximo 3 casas decimais.';
+    }
+    if (!isWeighed(f.unit) && !Number.isInteger(stock)) {
+      return 'Produto vendido por unidade precisa de estoque inteiro. Para frações, use a unidade KG.';
     }
     if (f.ncm?.trim() && !/^\d{8}$/.test(f.ncm.trim())) return 'O NCM deve ter 8 dígitos.';
     if (f.cfop?.trim() && !/^\d{4}$/.test(f.cfop.trim())) return 'O CFOP deve ter 4 dígitos.';
@@ -104,6 +160,8 @@ export class ProductListComponent implements OnInit {
   private payload(): CreateProductDTO {
     return {
       ...this.form,
+      unit: this.form.unit ?? 'UN',
+      stockQuantity: roundQuantity(Number(this.form.stockQuantity) || 0),
       ncm: this.form.ncm?.trim() || null,
       cfop: this.form.cfop?.trim() || null,
       csosn: this.form.csosn?.trim() || null,
@@ -228,7 +286,7 @@ export class ProductListComponent implements OnInit {
     this.editingId = null;
     this.editingImageUrl = null;
     this.imageError = null;
-    this.form = { barcode: '', description: '', price: 0, costPrice: 0, stockQuantity: 0, category: '', ncm: '', cfop: '', csosn: '', classTrib: '', simplesActivity: '', active: true, deliveryVisible: false };
+    this.form = { barcode: '', description: '', price: 0, costPrice: 0, stockQuantity: 0, unit: 'UN', category: '', ncm: '', cfop: '', csosn: '', classTrib: '', simplesActivity: '', active: true, deliveryVisible: false };
     this.showForm = true;
   }
 
@@ -242,6 +300,7 @@ export class ProductListComponent implements OnInit {
       price: product.price || 0,
       costPrice: product.costPrice || 0,
       stockQuantity: product.stockQuantity || 0,
+      unit: product.unit ?? 'UN',
       category: product.category || '',
       ncm: product.ncm || '',
       cfop: product.cfop || '',
@@ -318,6 +377,7 @@ export class ProductListComponent implements OnInit {
       price: product.price || 0,
       costPrice: product.costPrice || 0,
       stockQuantity: product.stockQuantity || 0,
+      unit: product.unit ?? 'UN',
       category: product.category || '',
       ncm: product.ncm || null,
       cfop: product.cfop || null,

@@ -40,7 +40,7 @@
         <tbody>
           <tr *ngFor="let row of rows; let odd = odd" [class.row-stripe]="odd">
             <td>{{ row.productDescription || 'Produto sem nome' }}</td>
-            <td class="text-right col-number">{{ row.quantity }}</td>
+            <td class="text-right col-number">{{ isWeighed(row.unit) ? formatQuantity(row.quantity, row.unit) : row.quantity }}</td>
             <td class="text-right col-number">R$ {{ row.averagePrice | number:'1.2-2' }}</td>
             <td class="text-right col-amount">R$ {{ row.totalAmount | number:'1.2-2' }}</td>
           </tr>
@@ -57,7 +57,11 @@
         <tfoot *ngIf="!loading && rows.length > 0">
           <tr>
             <td>Total</td>
-            <td class="text-right col-number">{{ totalQuantity }}</td>
+            <td class="text-right col-number">
+              <span *ngIf="totalQuantity > 0 || totalWeight === 0">{{ totalQuantity }}</span>
+              <span *ngIf="totalQuantity > 0 && totalWeight > 0"> + </span>
+              <span *ngIf="totalWeight > 0">{{ formatQuantity(totalWeight, 'KG') }}</span>
+            </td>
             <td></td>
             <td class="text-right col-amount">R$ {{ totalAmount | number:'1.2-2' }}</td>
           </tr>
