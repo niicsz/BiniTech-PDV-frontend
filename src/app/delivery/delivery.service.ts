@@ -57,6 +57,8 @@ export interface DeliveryOrder {
   address?: DeliveryAddress | null;
   items: DeliveryOrderItem[];
   subtotal: number;
+  couponCode?: string | null;
+  discount?: number | null;
   deliveryFee: number;
   total: number;
   paymentMethod: DeliveryPaymentMethod;
@@ -106,6 +108,40 @@ export interface PlaceOrderRequest {
   changeFor?: number | null;
   notes?: string | null;
   items: { productId: string; quantity: number; notes?: string | null }[];
+  couponCode?: string | null;
+}
+
+export type CouponKind = 'PERCENT' | 'FIXED';
+
+export interface DeliveryCoupon {
+  id: string;
+  code: string;
+  kind: CouponKind;
+  value: number;
+  minimumOrder: number;
+  startsOn?: string | null;
+  endsOn?: string | null;
+  maxUses?: number | null;
+  uses: number;
+  active: boolean;
+}
+
+export interface SaveCouponRequest {
+  code: string;
+  kind: CouponKind;
+  value: number;
+  minimumOrder: number;
+  startsOn?: string | null;
+  endsOn?: string | null;
+  maxUses?: number | null;
+  active: boolean;
+}
+
+export interface CouponQuote {
+  code: string;
+  description: string;
+  subtotal: number;
+  discount: number;
 }
 
 export interface PlacedOrder {
@@ -115,6 +151,8 @@ export interface PlacedOrder {
   fulfillment: DeliveryFulfillment;
   items: DeliveryOrderItem[];
   subtotal: number;
+  couponCode?: string | null;
+  discount?: number | null;
   deliveryFee: number;
   total: number;
   paymentMethod: DeliveryPaymentMethod;
@@ -182,6 +220,29 @@ export class DeliveryService {
       `/api/delivery/orders/${encodeURIComponent(id)}/complete`,
       paymentMethod ? { paymentMethod } : {},
     );
+  }
+
+  listCoupons(): Observable<DeliveryCoupon[]> {
+    return this.http.get<DeliveryCoupon[]>('/api/delivery/coupons');
+  }
+
+  createCoupon(request: SaveCouponRequest): Observable<DeliveryCoupon> {
+    return this.http.post<DeliveryCoupon>('/api/delivery/coupons', request);
+  }
+
+  updateCoupon(id: string, request: SaveCouponRequest): Observable<DeliveryCoupon> {
+    return this.http.put<DeliveryCoupon>(`/api/delivery/coupons/${encodeURIComponent(id)}`, request);
+  }
+
+  quoteCoupon(
+    slug: string,
+    code: string,
+    items: { productId: string; quantity: number }[],
+  ): Observable<CouponQuote> {
+    return this.http.post<CouponQuote>(`/api/public/delivery/${encodeURIComponent(slug)}/coupon-quote`, {
+      code,
+      items,
+    });
   }
 
   getStore(slug: string): Observable<PublicStore> {

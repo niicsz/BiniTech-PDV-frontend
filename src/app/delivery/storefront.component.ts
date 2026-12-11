@@ -6,16 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import {
-  DeliveryFulfillment,
-  DeliveryPaymentMethod,
-  DeliveryService,
-  PAYMENT_LABELS,
-  PlacedOrder,
-  PublicProduct,
-  PublicStore,
-  brl,
-} from './delivery.service';
+import { DeliveryFulfillment, DeliveryPaymentMethod, DeliveryService, PAYMENT_LABELS, PlacedOrder, PublicProduct, PublicStore, brl, CouponQuote } from './delivery.service';
 import { imageSrc } from '../core/image-url';
 
 interface CartLine {
@@ -187,8 +178,28 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
                 }
                 <label>Observação do pedido<textarea [(ngModel)]="notes" name="notes" rows="2" maxlength="280"></textarea></label>
 
+                <div class="coupon">
+                  @if (coupon(); as c) {
+                    <p class="coupon-ok">
+                      <span>Cupom <strong>{{ c.code }}</strong>: {{ c.description }}</span>
+                      <button type="button" class="coupon-remove" (click)="removeCoupon()">Remover</button>
+                    </p>
+                  } @else {
+                    <label for="coupon-code">Cupom de desconto</label>
+                    <div class="coupon-row">
+                      <input id="coupon-code" [(ngModel)]="couponInput" name="coupon" maxlength="20" autocomplete="off"
+                             placeholder="Se tiver um cupom, digite aqui" (keydown.enter)="$event.preventDefault(); applyCoupon(s.slug)" />
+                      <button type="button" (click)="applyCoupon(s.slug)" [disabled]="couponBusy() || !couponInput.trim()">
+                        {{ couponBusy() ? 'Conferindo...' : 'Aplicar' }}
+                      </button>
+                    </div>
+                  }
+                  @if (couponError()) { <p class="error" role="alert">{{ couponError() }}</p> }
+                </div>
+
                 <dl class="sum">
                   <div><dt>Produtos</dt><dd>{{ money(subtotal()) }}</dd></div>
+                  @if (coupon(); as c) { <div class="discount"><dt>Cupom {{ c.code }}</dt><dd>- {{ money(c.discount) }}</dd></div> }
                   @if (fulfillment === 'DELIVERY') { <div><dt>Entrega</dt><dd>{{ s.deliveryFee > 0 ? money(s.deliveryFee) : 'Grátis' }}</dd></div> }
                   <div class="total"><dt>Total</dt><dd>{{ money(total()) }}</dd></div>
                 </dl>
@@ -352,6 +363,15 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
     .sum dd { margin:0; font-variant-numeric:tabular-nums; }
     .sum .total dt, .sum .total dd { font-weight:800; font-size:18px; color:var(--text); }
     .error { color:var(--danger); font-weight:600; font-size:14px; }
+    .coupon { margin:14px 0 4px; display:flex; flex-direction:column; gap:6px; }
+    .coupon label { font-size:14px; font-weight:600; }
+    .coupon-row { display:flex; gap:8px; }
+    .coupon-row input { flex:1; text-transform:uppercase; }
+    .coupon-row button, .coupon-remove { border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:10px; padding:0 14px; font-weight:700; cursor:pointer; }
+    .coupon-row button:disabled { opacity:.5; cursor:default; }
+    .coupon-ok { margin:0; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:10px; background:var(--success-bg); color:var(--success); }
+    .coupon-remove { padding:6px 10px; font-size:13px; }
+    .sum .discount dd { color:var(--success); }
     .cta { display:flex; justify-content:center; align-items:center; gap:8px; width:100%; padding:15px; border:none; border-radius:var(--radius-lg);
       background:var(--primary); color:#fff; font:inherit; font-weight:800; font-size:16px; cursor:pointer; text-decoration:none; }
     .cta:disabled { opacity:.5; cursor:not-allowed; }
@@ -400,6 +420,10 @@ export class StorefrontComponent implements OnInit {
   payment: DeliveryPaymentMethod = 'PIX';
   changeFor: number | null = null;
   notes = '';
+  couponInput = '';
+  coupon = signal<CouponQuote | null>(null);
+  couponError = signal('');
+  couponBusy = signal(false);
   customer: Customer = { name: '', phone: '', street: '', number: '', complement: '', district: '', reference: '' };
   private slug = '';
 
@@ -463,7 +487,49 @@ export class StorefrontComponent implements OnInit {
   total(): number {
     const store = this.store();
     const fee = store && this.fulfillment === 'DELIVERY' ? store.deliveryFee : 0;
-    return this.round(this.subtotal() + fee);
+    return this.round(this.subtotal() - (this.coupon()?.discount ?? 0) + fee);
+  }
+
+  applyCoupon(slug: string, code = this.couponInput): void {
+    const typed = code.trim();
+    if (!typed || this.cart().length === 0) return;
+    this.couponBusy.set(true);
+    this.couponError.set('');
+    this.deliveryService
+      .quoteCoupon(slug, typed, this.cart().map((l) => ({ productId: l.productId, quantity: l.quantity })))
+      .subscribe({
+        next: (quote) => {
+          this.couponBusy.set(false);
+          this.coupon.set(quote);
+          this.couponInput = quote.code;
+        },
+        error: (error: HttpErrorResponse) => {
+          this.couponBusy.set(false);
+          this.coupon.set(null);
+          this.couponInput = typed;
+          this.couponError.set(
+            error.status === 429
+              ? 'Muitas tentativas de cupom. Espere alguns minutos.'
+              : error.error?.message || 'Não foi possível conferir o cupom.',
+          );
+        },
+      });
+  }
+
+  removeCoupon(): void {
+    this.coupon.set(null);
+    this.couponInput = '';
+    this.couponError.set('');
+  }
+
+  private refreshCoupon(): void {
+    const current = this.coupon();
+    if (!current) return;
+    if (this.cart().length === 0) {
+      this.removeCoupon();
+      return;
+    }
+    this.applyCoupon(this.slug, current.code);
   }
 
   belowMinimum(): boolean {
@@ -490,6 +556,7 @@ export class StorefrontComponent implements OnInit {
     });
     this.selected.set(null);
     this.persist();
+    this.refreshCoupon();
   }
 
   change(product: PublicProduct, delta: number): void {
@@ -500,6 +567,7 @@ export class StorefrontComponent implements OnInit {
     );
     if (this.cart().length === 0) this.view.set('menu');
     this.persist();
+    this.refreshCoupon();
   }
 
   submit(store: PublicStore): void {
@@ -530,6 +598,7 @@ export class StorefrontComponent implements OnInit {
         changeFor: this.payment === 'CASH' && this.changeFor ? Number(this.changeFor) : null,
         notes: this.notes.trim() || null,
         items: this.cart().map((l) => ({ productId: l.productId, quantity: l.quantity, notes: l.notes || null })),
+        couponCode: this.coupon()?.code ?? null,
       })
       .subscribe({
         next: (placed) => {
@@ -538,6 +607,7 @@ export class StorefrontComponent implements OnInit {
           this.cart.set([]);
           this.notes = '';
           this.changeFor = null;
+          this.removeCoupon();
           this.persist();
           if (placed.status === 'AWAITING_PAYMENT') {
             void this.router.navigate(['/pedir', store.slug, 'pedido', placed.id]);

@@ -74,6 +74,9 @@ interface Step {
               <li><span>{{ item.quantity }}x {{ item.description }}</span><span class="money">{{ money(item.subtotal) }}</span></li>
             }
           </ul>
+          @if ((o.discount ?? 0) > 0) {
+            <div class="row discount"><span>Cupom {{ o.couponCode }}</span><span class="money">- {{ money(o.discount ?? 0) }}</span></div>
+          }
           @if (o.fulfillment === 'DELIVERY') {
             <div class="row"><span>Entrega</span><span class="money">{{ money(o.deliveryFee) }}</span></div>
           }
