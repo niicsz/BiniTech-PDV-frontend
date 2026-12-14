@@ -64,7 +64,8 @@ export class ProductListComponent implements OnInit {
     classTrib: '',
     simplesActivity: '',
     active: true,
-    deliveryVisible: false
+    deliveryVisible: false,
+    preorder: false
   };
 
   statusMessage = '';
@@ -289,7 +290,7 @@ export class ProductListComponent implements OnInit {
     this.editingId = null;
     this.editingImageUrl = null;
     this.imageError = null;
-    this.form = { barcode: '', description: '', price: 0, costPrice: 0, stockQuantity: 0, unit: 'UN', category: '', ncm: '', cfop: '', csosn: '', classTrib: '', simplesActivity: '', active: true, deliveryVisible: false };
+    this.form = { barcode: '', description: '', price: 0, costPrice: 0, stockQuantity: 0, unit: 'UN', category: '', ncm: '', cfop: '', csosn: '', classTrib: '', simplesActivity: '', active: true, deliveryVisible: false, preorder: false };
     this.showForm = true;
   }
 
@@ -311,7 +312,8 @@ export class ProductListComponent implements OnInit {
       classTrib: product.classTrib || '',
       simplesActivity: product.simplesActivity || '',
       active: product.active ?? true,
-      deliveryVisible: product.deliveryVisible ?? false
+      deliveryVisible: product.deliveryVisible ?? false,
+      preorder: product.preorder ?? false
     };
     this.showForm = true;
   }
@@ -388,7 +390,8 @@ export class ProductListComponent implements OnInit {
       classTrib: product.classTrib || null,
       simplesActivity: product.simplesActivity || null,
       active: true,
-      deliveryVisible: product.deliveryVisible ?? false
+      deliveryVisible: product.deliveryVisible ?? false,
+      preorder: product.preorder ?? false
     };
     this.productService.update(product.id!, dto).subscribe({
       next: () => {

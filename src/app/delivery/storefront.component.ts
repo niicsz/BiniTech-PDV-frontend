@@ -7,6 +7,7 @@ import { Title } from '@angular/platform-browser';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { DeliveryFulfillment, DeliveryPaymentMethod, DeliveryService, PAYMENT_LABELS, PlacedOrder, PublicProduct, PublicStore, brl, CouponQuote } from './delivery.service';
+import { PREORDER_MAX_QUANTITY, leadTimeLabel, scheduleDays, scheduleLabel, scheduledInstant } from './schedule';
 import { imageSrc } from '../core/image-url';
 
 interface CartLine {
@@ -26,6 +27,7 @@ interface Customer {
 }
 
 type View = 'menu' | 'cart' | 'done';
+type When = 'NOW' | 'DATE';
 
 const LEGACY_CUSTOMER_KEY = 'pedir:cliente';
 const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -68,7 +70,13 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
             </div>
           </div>
           @if (s.message) { <p class="notice">{{ s.message }}</p> }
-          @if (!s.open) { <p class="notice closed">A loja está fechada. Você pode olhar o cardápio, mas os pedidos ficam para quando abrir.</p> }
+          @if (!s.open) {
+            <p class="notice closed">
+              {{ s.schedule ? 'A loja está fechada agora, mas aceita encomendas. Monte o pedido e escolha o dia e o horário.' : 'A loja está fechada. Você pode olhar o cardápio, mas os pedidos ficam para quando abrir.' }}
+            </p>
+          } @else if (s.schedule) {
+            <p class="notice">Aceitamos encomendas: escolha o dia e o horário ao fechar o pedido.</p>
+          }
         </header>
 
         @switch (view()) {
@@ -92,7 +100,7 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
                 <ul class="products">
                   @for (product of group.items; track product.id) {
                     <li>
-                      <button type="button" class="product" [class.has-thumb]="hasImages()" [disabled]="!product.available" (click)="open(product)">
+                      <button type="button" class="product" [class.has-thumb]="hasImages()" [disabled]="!orderable(product)" (click)="open(product)">
                         @if (hasImages()) {
                           <span class="p-thumb">
                             @if (img(product.imageUrl); as photo) {
@@ -102,8 +110,11 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
                             }
                           </span>
                         }
-                        <span class="p-name">{{ product.description }}</span>
-                        <span class="p-price">{{ product.available ? money(product.price) + (product.unit === 'KG' ? '/kg' : '') : 'Esgotado' }}</span>
+                        <span class="p-name">
+                          {{ product.description }}
+                          @if (onlyPreorder(product)) { <small class="p-tag">Sob encomenda</small> }
+                        </span>
+                        <span class="p-price">{{ orderable(product) ? money(product.price) + (product.unit === 'KG' ? '/kg' : '') : 'Esgotado' }}</span>
                         @if (inCart(product.id) > 0) { <span class="p-qty">{{ inCart(product.id) }}</span> }
                       </button>
                     </li>
@@ -131,7 +142,7 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
                       <div class="stepper">
                         <button type="button" (click)="change(line.product, -1)" aria-label="Diminuir">−</button>
                         <span>{{ line.quantity }}</span>
-                        <button type="button" (click)="change(line.product, 1)" [disabled]="line.quantity >= line.product.maxQuantity" aria-label="Aumentar">+</button>
+                        <button type="button" (click)="change(line.product, 1)" [disabled]="line.quantity >= limit(line.product)" aria-label="Aumentar">+</button>
                       </div>
                       <input [(ngModel)]="line.line.notes" (ngModelChange)="persist()" [name]="'n-' + line.product.id" maxlength="140" placeholder="Observação (opcional)" />
                     </div>
@@ -145,6 +156,39 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
                     <button type="button" [class.on]="fulfillment === 'DELIVERY'" (click)="fulfillment = 'DELIVERY'">Entregar</button>
                     <button type="button" [class.on]="fulfillment === 'PICKUP'" (click)="fulfillment = 'PICKUP'">Retirar na loja</button>
                   </div>
+                }
+
+                @if (s.schedule; as schedule) {
+                  <h3>Para quando</h3>
+                  @if (mustSchedule()) {
+                    <p class="fine left">{{ s.open ? 'O pedido tem item feito sob encomenda. Escolha o dia e o horário.' : 'A loja está fechada agora. Escolha o dia e o horário da encomenda.' }}</p>
+                  } @else {
+                    <div class="segmented" role="radiogroup" aria-label="Para quando">
+                      <button type="button" role="radio" [attr.aria-checked]="when() === 'NOW'" [class.on]="when() === 'NOW'" (click)="when.set('NOW')">O quanto antes</button>
+                      <button type="button" role="radio" [attr.aria-checked]="when() === 'DATE'" [class.on]="when() === 'DATE'" (click)="when.set('DATE')">Marcar dia e horário</button>
+                    </div>
+                  }
+                  @if (scheduling()) {
+                    @if (days().length > 0) {
+                      <div class="row">
+                        <label class="grow">Dia
+                          <select [ngModel]="day()" (ngModelChange)="pickDay($event)" name="scheduledDay">
+                            <option value="" disabled>Escolha</option>
+                            @for (option of days(); track option.date) { <option [value]="option.date">{{ option.label }}</option> }
+                          </select>
+                        </label>
+                        <label class="grow">Horário
+                          <select [ngModel]="time()" (ngModelChange)="pickTime($event)" name="scheduledTime" [disabled]="!day()">
+                            <option value="" disabled>{{ day() ? 'Escolha' : 'Escolha o dia antes' }}</option>
+                            @for (option of times(); track option) { <option [value]="option">{{ option }}</option> }
+                          </select>
+                        </label>
+                      </div>
+                      <p class="fine left">Antecedência mínima de {{ leadTime(schedule.minHours) }}.</p>
+                    } @else {
+                      <p class="error">A loja não tem data livre para encomenda no momento.</p>
+                    }
+                  }
                 }
 
                 <h3>Seus dados</h3>
@@ -209,8 +253,8 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
                 }
                 @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
-                <button type="submit" class="cta" [disabled]="sending() || !s.open || belowMinimum() || cart().length === 0">
-                  {{ sending() ? 'Enviando...' : s.open ? 'Fazer pedido · ' + money(total()) : 'Loja fechada' }}
+                <button type="submit" class="cta" [disabled]="sending() || (!s.open && !s.schedule) || belowMinimum() || cart().length === 0">
+                  {{ sending() ? 'Enviando...' : scheduling() ? 'Encomendar · ' + money(total()) : s.open ? 'Fazer pedido · ' + money(total()) : 'Loja fechada' }}
                 </button>
                 @if (payment === 'PIX' && s.pixIntegrated) {
                   <p class="fine">Ao enviar, mostramos o QR code do Pix. O pedido vai para a loja assim que o pagamento for confirmado.</p>
@@ -225,7 +269,12 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
             @if (placed(); as p) {
               <section class="done">
                 <mat-icon class="ok">check_circle</mat-icon>
-                <h2>Pedido #{{ p.number }} recebido!</h2>
+                @if (p.scheduledFor; as when) {
+                  <h2>Encomenda #{{ p.number }} recebida!</h2>
+                  <p class="scheduled"><mat-icon>event</mat-icon> {{ p.fulfillment === 'DELIVERY' ? 'Entrega' : 'Retirada' }} {{ label(when) }}</p>
+                } @else {
+                  <h2>Pedido #{{ p.number }} recebido!</h2>
+                }
                 <p>Agora envie a mensagem no WhatsApp para a loja confirmar o seu pedido.</p>
                 <a class="cta whats" [href]="p.whatsappUrl" target="_blank" rel="noopener">
                   <mat-icon>chat</mat-icon> Enviar pedido no WhatsApp
@@ -261,12 +310,15 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
             }
             <h3>{{ product.description }}</h3>
             <p class="money big">{{ money(product.price) }}{{ product.unit === 'KG' ? '/kg' : '' }}</p>
+            @if (onlyPreorder(product)) {
+              <p class="fine left">Feito sob encomenda: você escolhe o dia e o horário ao fechar o pedido.</p>
+            }
             <label>Observação<input [(ngModel)]="draftNotes" name="draftNotes" maxlength="140" placeholder="Ex.: bem gelada, sem cebola" /></label>
             <div class="sheet-actions">
               <div class="stepper">
                 <button type="button" (click)="draftQty = draftQty > 1 ? draftQty - 1 : 1" aria-label="Diminuir">−</button>
                 <span>{{ draftQty }}</span>
-                <button type="button" (click)="draftQty = draftQty < product.maxQuantity ? draftQty + 1 : draftQty" aria-label="Aumentar">+</button>
+                <button type="button" (click)="draftQty = draftQty < limit(product) ? draftQty + 1 : draftQty" aria-label="Aumentar">+</button>
               </div>
               <button type="button" class="cta" (click)="add(product)">Adicionar · {{ money(product.price * draftQty) }}</button>
             </div>
@@ -322,6 +374,7 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
     .product:not(:disabled):hover { border-color:var(--text); }
     .product:disabled { opacity:.55; cursor:not-allowed; }
     .p-name { font-weight:600; font-size:15px; }
+    .p-tag { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:100px; border:1px solid var(--border); font-size:11.5px; font-weight:600; color:var(--text-secondary); white-space:nowrap; }
     .p-price { font-weight:700; color:var(--success); font-variant-numeric:tabular-nums; }
     .product:disabled .p-price { color:var(--text-tertiary); }
     .p-qty { position:absolute; top:-8px; left:-6px; background:var(--primary); color:#fff; border-radius:100px; font-size:12px; font-weight:700; padding:1px 8px; }
@@ -346,9 +399,9 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
     .stepper button:disabled { opacity:.4; }
     .stepper span { min-width:28px; text-align:center; font-weight:700; }
     label { display:flex; flex-direction:column; gap:4px; font-size:13.5px; font-weight:600; color:var(--text-secondary); margin-bottom:10px; }
-    input, textarea { box-sizing:border-box; width:100%; padding:11px 12px; border:1.5px solid var(--input-border); border-radius:var(--radius-md);
+    input, textarea, select { box-sizing:border-box; width:100%; padding:11px 12px; border:1.5px solid var(--input-border); border-radius:var(--radius-md);
       background:var(--input-bg); color:var(--text); font:inherit; font-size:16px; font-weight:400; }
-    input:focus, textarea:focus, button:focus-visible { outline:2px solid var(--primary); outline-offset:1px; }
+    input:focus, textarea:focus, select:focus, button:focus-visible { outline:2px solid var(--primary); outline-offset:1px; }
     .row { display:flex; gap:10px; }
     .row .grow { flex:1; }
     .row .small { width:110px; }
@@ -377,6 +430,8 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
     .cta:disabled { opacity:.5; cursor:not-allowed; }
     .cta.whats { background:#1f8f4e; margin:18px 0 10px; }
     .fine { font-size:12.5px; color:var(--text-tertiary); text-align:center; }
+    .fine.left { text-align:left; margin:4px 0 10px; }
+    .done .scheduled { display:flex; align-items:center; gap:6px; color:var(--text); font-weight:700; margin:0 0 8px; }
     .done { text-align:center; display:flex; flex-direction:column; align-items:center; }
     .done .ok { font-size:64px; width:64px; height:64px; color:var(--success); margin-top:20px; }
     .done p { color:var(--text-secondary); max-width:420px; }
@@ -424,6 +479,9 @@ export class StorefrontComponent implements OnInit {
   coupon = signal<CouponQuote | null>(null);
   couponError = signal('');
   couponBusy = signal(false);
+  when = signal<When>('NOW');
+  day = signal('');
+  time = signal('');
   customer: Customer = { name: '', phone: '', street: '', number: '', complement: '', district: '', reference: '' };
   private slug = '';
 
@@ -452,7 +510,7 @@ export class StorefrontComponent implements OnInit {
     }
     return [...map.entries()].map(([name, items]) => ({
       name,
-      items: [...items].sort((a, b) => Number(b.available) - Number(a.available)),
+      items: [...items].sort((a, b) => Number(this.orderable(b)) - Number(this.orderable(a))),
     }));
   });
 
@@ -465,6 +523,20 @@ export class StorefrontComponent implements OnInit {
 
   cartCount = computed(() => this.cartView().reduce((sum, l) => sum + l.quantity, 0));
   subtotal = computed(() => this.round(this.cartView().reduce((sum, l) => sum + l.product.price * l.quantity, 0)));
+
+  days = computed(() => {
+    const schedule = this.store()?.schedule;
+    return schedule ? scheduleDays(schedule) : [];
+  });
+  times = computed(() => this.days().find((option) => option.date === this.day())?.times ?? []);
+  mustSchedule = computed(() => {
+    const store = this.store();
+    return (
+      !!store?.schedule &&
+      (!store.open || this.cartView().some((l) => !!l.product.preorder && l.quantity > l.product.maxQuantity))
+    );
+  });
+  scheduling = computed(() => !!this.store()?.schedule && (this.when() === 'DATE' || this.mustSchedule()));
 
   ngOnInit(): void {
     this.slug = this.route.snapshot.paramMap.get('slug') ?? '';
@@ -482,6 +554,37 @@ export class StorefrontComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  orderable(product: PublicProduct): boolean {
+    return product.available || !!product.preorder;
+  }
+
+  onlyPreorder(product: PublicProduct): boolean {
+    return !product.available && !!product.preorder;
+  }
+
+  limit(product: PublicProduct): number {
+    return product.preorder ? PREORDER_MAX_QUANTITY : product.maxQuantity;
+  }
+
+  pickDay(date: string): void {
+    this.day.set(date);
+    this.error.set('');
+    if (!this.times().includes(this.time())) this.time.set('');
+  }
+
+  pickTime(time: string): void {
+    this.time.set(time);
+    this.error.set('');
+  }
+
+  label(instant: string): string {
+    return scheduleLabel(instant);
+  }
+
+  leadTime(hours: number): string {
+    return leadTimeLabel(hours);
   }
 
   total(): number {
@@ -549,7 +652,7 @@ export class StorefrontComponent implements OnInit {
   }
 
   add(product: PublicProduct): void {
-    const quantity = Math.min(this.draftQty, product.maxQuantity);
+    const quantity = Math.min(this.draftQty, this.limit(product));
     this.cart.update((lines) => {
       const rest = lines.filter((l) => l.productId !== product.id);
       return [...rest, { productId: product.id, quantity, notes: this.draftNotes.trim() }];
@@ -562,7 +665,7 @@ export class StorefrontComponent implements OnInit {
   change(product: PublicProduct, delta: number): void {
     this.cart.update((lines) =>
       lines
-        .map((l) => (l.productId === product.id ? { ...l, quantity: Math.min(product.maxQuantity, l.quantity + delta) } : l))
+        .map((l) => (l.productId === product.id ? { ...l, quantity: Math.min(this.limit(product), l.quantity + delta) } : l))
         .filter((l) => l.quantity > 0),
     );
     if (this.cart().length === 0) this.view.set('menu');
@@ -599,6 +702,7 @@ export class StorefrontComponent implements OnInit {
         notes: this.notes.trim() || null,
         items: this.cart().map((l) => ({ productId: l.productId, quantity: l.quantity, notes: l.notes || null })),
         couponCode: this.coupon()?.code ?? null,
+        scheduledFor: this.scheduling() ? scheduledInstant(this.day(), this.time()) : null,
       })
       .subscribe({
         next: (placed) => {
@@ -607,6 +711,9 @@ export class StorefrontComponent implements OnInit {
           this.cart.set([]);
           this.notes = '';
           this.changeFor = null;
+          this.when.set('NOW');
+          this.day.set('');
+          this.time.set('');
           this.removeCoupon();
           this.persist();
           if (placed.status === 'AWAITING_PAYMENT') {
@@ -665,6 +772,9 @@ export class StorefrontComponent implements OnInit {
   }
 
   private validate(): string | null {
+    if (this.scheduling() && (!this.day() || !this.times().includes(this.time()))) {
+      return 'Escolha o dia e o horário da encomenda.';
+    }
     const c = this.customer;
     if (c.name.trim().length < 2) return 'Informe seu nome.';
     const digits = c.phone.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
@@ -694,8 +804,11 @@ export class StorefrontComponent implements OnInit {
       const byId = new Map(store.products.map((p) => [p.id, p]));
       this.cart.set(
         saved
-          .filter((l) => byId.get(l.productId)?.available)
-          .map((l) => ({ ...l, quantity: Math.min(l.quantity, byId.get(l.productId)!.maxQuantity) })),
+          .filter((l) => {
+            const product = byId.get(l.productId);
+            return !!product && this.orderable(product);
+          })
+          .map((l) => ({ ...l, quantity: Math.min(l.quantity, this.limit(byId.get(l.productId)!)) })),
       );
     } catch {
       this.cart.set([]);

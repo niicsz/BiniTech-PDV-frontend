@@ -162,6 +162,10 @@
             <mat-slide-toggle [(ngModel)]="form.deliveryVisible" name="deliveryVisible">Mostrar no delivery</mat-slide-toggle>
             <span>Aparece no cardápio online da loja.</span>
           </div>
+          <div class="delivery-toggle" *ngIf="deliveryAvailable() && form.deliveryVisible">
+            <mat-slide-toggle [(ngModel)]="form.preorder" name="preorder">Aceita encomenda sem estoque</mat-slide-toggle>
+            <span>O cliente marca o dia e você produz. Ligue as encomendas em Delivery.</span>
+          </div>
           <mat-form-field appearance="outline" *ngIf="editingId">
             <mat-label>Status</mat-label>
             <mat-select [(ngModel)]="form.active" name="active">
