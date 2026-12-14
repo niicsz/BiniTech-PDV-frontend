@@ -18,6 +18,7 @@ export interface ProductDTO {
   classTrib?: string | null;
   simplesActivity?: string | null;
   deliveryVisible?: boolean;
+  preorder?: boolean;
   imageUrl?: string | null;
   userId?: string;
 }
@@ -37,6 +38,7 @@ export interface CreateProductDTO {
   simplesActivity?: string | null;
   active?: boolean;
   deliveryVisible?: boolean;
+  preorder?: boolean;
 }
 
 export interface SaleDTO {

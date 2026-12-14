@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Subscription, switchMap, timer } from 'rxjs';
 import { DeliveryOrderStatus, DeliveryService, PAYMENT_LABELS, PlacedOrder, brl } from './delivery.service';
+import { scheduleLabel } from './schedule';
 
 interface Step {
   status: DeliveryOrderStatus;
@@ -26,8 +27,11 @@ interface Step {
           <a [routerLink]="['/pedir', slug]">Voltar ao cardápio</a>
         </div>
       } @else if (order(); as o) {
-        <h1>Pedido #{{ o.number }}</h1>
-        <p class="when">Feito em {{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+        <h1>{{ o.scheduledFor ? 'Encomenda' : 'Pedido' }} #{{ o.number }}</h1>
+        <p class="when">{{ o.scheduledFor ? 'Feita' : 'Feito' }} em {{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+        @if (o.scheduledFor; as when) {
+          <p class="scheduled"><mat-icon>event</mat-icon> {{ o.fulfillment === 'DELIVERY' ? 'Entrega' : 'Retirada' }} {{ scheduled(when) }}</p>
+        }
 
         @if (o.status === 'AWAITING_PAYMENT') {
           <section class="pay">
@@ -59,7 +63,7 @@ interface Step {
             <p class="paid"><mat-icon>verified</mat-icon> Pagamento por Pix confirmado.</p>
           }
           <ol class="steps">
-            @for (step of steps(o.fulfillment); track step.status; let i = $index) {
+            @for (step of steps(o); track step.status; let i = $index) {
               <li [class.done]="reached(o.status, i)" [class.current]="current(o.status, i)">
                 <span class="dot">@if (reached(o.status, i)) { <mat-icon>check</mat-icon> }</span>
                 <span>{{ step.label }}</span>
@@ -99,6 +103,7 @@ interface Step {
     .big { font-size:52px; width:52px; height:52px; color:var(--primary); }
     h1 { font-family:var(--font-display); font-size:28px; margin:0; letter-spacing:-.5px; }
     .when { color:var(--text-secondary); margin:4px 0 20px; }
+    .scheduled { display:flex; align-items:center; gap:8px; margin:0 0 16px; padding:12px 14px; border:1.5px solid var(--text); border-radius:var(--radius-md); font-weight:700; }
     .pay { display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; background:var(--surface);
       border:1.5px solid var(--border); border-radius:var(--radius-lg); padding:18px 14px; margin-bottom:16px; }
     .pay h2 { font-family:var(--font-display); font-size:20px; margin:0; }
@@ -197,12 +202,17 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
     return `O código vence em ${minutes}:${rest}.`;
   }
 
-  steps(fulfillment: string): Step[] {
+  scheduled(instant: string): string {
+    return scheduleLabel(instant);
+  }
+
+  steps(order: PlacedOrder): Step[] {
+    const delivery = order.fulfillment === 'DELIVERY';
     return [
-      { status: 'RECEIVED', label: 'Pedido enviado' },
-      { status: 'ACCEPTED', label: 'Loja aceitou e está separando' },
-      { status: 'DISPATCHED', label: fulfillment === 'DELIVERY' ? 'Saiu para entrega' : 'Pronto para retirar' },
-      { status: 'COMPLETED', label: fulfillment === 'DELIVERY' ? 'Entregue' : 'Retirado' },
+      { status: 'RECEIVED', label: order.scheduledFor ? 'Encomenda enviada' : 'Pedido enviado' },
+      { status: 'ACCEPTED', label: order.scheduledFor ? 'Loja confirmou a encomenda' : 'Loja aceitou e está separando' },
+      { status: 'DISPATCHED', label: delivery ? 'Saiu para entrega' : 'Pronto para retirar' },
+      { status: 'COMPLETED', label: delivery ? 'Entregue' : 'Retirado' },
     ];
   }
 

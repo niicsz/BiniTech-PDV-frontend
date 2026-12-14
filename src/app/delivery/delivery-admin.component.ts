@@ -32,8 +32,9 @@ import {
   brl,
   formatPhone,
 } from './delivery.service';
+import { WEEK_DAYS, WeekDay, brasiliaDate, defaultSchedule, scheduleLabel } from './schedule';
 
-type OrderFilter = 'active' | 'COMPLETED' | 'CANCELLED';
+type OrderFilter = 'active' | 'scheduled' | 'COMPLETED' | 'CANCELLED';
 
 const ACTIVE: ReadonlySet<DeliveryOrderStatus> = new Set<DeliveryOrderStatus>(['RECEIVED', 'ACCEPTED', 'DISPATCHED']);
 
@@ -46,7 +47,8 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
 @Component({
   selector: 'app-delivery-admin',
   standalone: true,
-  imports: [DeliveryCouponsComponent, 
+  imports: [
+    DeliveryCouponsComponent,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -124,6 +126,11 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
           } @else {
             <div class="filters">
               <button type="button" [class.on]="filter() === 'active'" (click)="setFilter('active')">Em andamento</button>
+              @if (s.schedule?.enabled || scheduledOrders().length > 0) {
+                <button type="button" [class.on]="filter() === 'scheduled'" (click)="setFilter('scheduled')">
+                  Encomendas @if (scheduledOrders().length > 0) { ({{ scheduledOrders().length }}) }
+                </button>
+              }
               <button type="button" [class.on]="filter() === 'COMPLETED'" (click)="setFilter('COMPLETED')">Concluídos</button>
               <button type="button" [class.on]="filter() === 'CANCELLED'" (click)="setFilter('CANCELLED')">Cancelados</button>
               <span class="refresh">Atualiza sozinho a cada 20 s</span>
@@ -131,7 +138,7 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
 
             @if (visibleOrders().length === 0) {
               <div class="empty small">
-                <p>{{ filter() === 'active' ? 'Nenhum pedido em andamento. Divulgue o link do cardápio para receber pedidos.' : 'Nada por aqui ainda.' }}</p>
+                <p>{{ emptyMessage() }}</p>
               </div>
             }
 
@@ -141,10 +148,14 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
                   <header>
                     <div>
                       <span class="number">#{{ order.number }}</span>
-                      <span class="status">{{ statusLabel(order.status) }}</span>
+                      <span class="status">{{ statusLabel(order) }}</span>
                     </div>
                     <time>{{ order.createdAt | date: 'dd/MM HH:mm' }}</time>
                   </header>
+
+                  @if (order.scheduledFor; as when) {
+                    <p class="scheduled" [class.today]="isDue(order)"><mat-icon>event</mat-icon> {{ order.fulfillment === 'DELIVERY' ? 'Entregar' : 'Retirada' }} {{ scheduled(when) }}</p>
+                  }
 
                   <div class="customer">
                     <strong>{{ order.customerName }}</strong>
@@ -218,7 +229,7 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
                     <div class="actions">
                       @switch (order.status) {
                         @case ('RECEIVED') {
-                          <button mat-flat-button color="primary" type="button" (click)="move(order, 'ACCEPTED')" [disabled]="busy() === order.id">Aceitar</button>
+                          <button mat-flat-button color="primary" type="button" (click)="move(order, 'ACCEPTED')" [disabled]="busy() === order.id">{{ order.scheduledFor ? 'Confirmar encomenda' : 'Aceitar' }}</button>
                         }
                         @case ('ACCEPTED') {
                           <button mat-flat-button color="primary" type="button" (click)="move(order, 'DISPATCHED')" [disabled]="busy() === order.id">
@@ -323,6 +334,42 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
               }
             </div>
 
+            <h2>Encomendas com data marcada</h2>
+            <div class="toggle-row">
+              <mat-slide-toggle [(ngModel)]="schedule.enabled" name="scheduleEnabled">Aceitar encomendas</mat-slide-toggle>
+            </div>
+            <p class="hint spaced">
+              O cliente escolhe o dia e o horário no cardápio, mesmo com a loja fechada. Para o que você só produz
+              com pedido (bolo, cento de salgado), marque <strong>Aceita encomenda sem estoque</strong> em
+              <a routerLink="/products">Produtos</a>.
+            </p>
+            @if (schedule.enabled) {
+              <div class="grid">
+                <mat-form-field appearance="outline">
+                  <mat-label>Antecedência mínima (horas)</mat-label>
+                  <input matInput type="number" min="1" max="720" step="1" [(ngModel)]="schedule.minHours" name="scheduleMinHours" />
+                  <mat-hint>24 = um dia antes.</mat-hint>
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Até quantos dias à frente</mat-label>
+                  <input matInput type="number" min="1" max="90" step="1" [(ngModel)]="schedule.maxDays" name="scheduleMaxDays" />
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Primeiro horário</mat-label>
+                  <input matInput type="time" [(ngModel)]="schedule.opensAt" name="scheduleOpensAt" />
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Último horário</mat-label>
+                  <input matInput type="time" [(ngModel)]="schedule.closesAt" name="scheduleClosesAt" />
+                </mat-form-field>
+              </div>
+              <div class="toggle-row" role="group" aria-label="Dias da semana com encomenda">
+                @for (day of weekDays; track day.value) {
+                  <mat-checkbox [checked]="schedule.days.includes(day.value)" (change)="toggleDay(day.value, $event.checked)">{{ day.label }}</mat-checkbox>
+                }
+              </div>
+            }
+
             <h2>Pagamento</h2>
             <div class="toggle-row">
               @for (method of methods; track method) {
@@ -343,7 +390,8 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
 
             <p class="hint">
               Só aparecem no cardápio os produtos ativos marcados com <strong>Mostrar no delivery</strong> em
-              <a routerLink="/products">Produtos</a>. Produto sem estoque aparece como esgotado.
+              <a routerLink="/products">Produtos</a>. Produto sem estoque aparece como
+              esgotado, a não ser que aceite encomenda.
             </p>
 
             <div class="actions end">
@@ -398,6 +446,10 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
     .order[data-status='COMPLETED'] .status { color:var(--success); }
     .order[data-status='CANCELLED'] .status { color:var(--danger); }
     time { font-family:var(--font-mono); font-size:12.5px; color:var(--text-tertiary); }
+    .scheduled { display:flex; align-items:center; gap:6px; margin:0; padding:8px 10px; border:1.5px solid var(--border); border-radius:var(--radius-md);
+      font-size:14px; font-weight:700; color:var(--text); }
+    .scheduled.today { border-color:var(--primary); color:var(--primary-text); }
+    .scheduled mat-icon { font-size:18px; width:18px; height:18px; flex:none; }
     .customer { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; color:var(--text); }
     .customer a { display:inline-flex; align-items:center; gap:4px; color:var(--success); font-weight:600; text-decoration:none; font-size:14px; }
     .customer a mat-icon { font-size:18px; width:18px; height:18px; }
@@ -424,6 +476,7 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
     .complete-box .row { display:flex; justify-content:flex-end; gap:8px; }
     .hint { color:var(--text-secondary); font-size:13.5px; margin:4px 0; }
     .hint a { color:var(--primary-text); }
+    .hint.spaced { margin-bottom:16px; }
     .empty { text-align:center; padding:48px 16px; border:2px dashed var(--border); border-radius:var(--radius-md); color:var(--text-secondary); }
     .empty mat-icon { font-size:48px; width:48px; height:48px; color:var(--primary); }
     .empty.small { padding:28px 16px; }
@@ -464,12 +517,22 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
   imageErrorText = signal<string | null>(null);
   completeMethod: SalePaymentMethod = 'PIX';
   form: DeliverySettingsRequest = this.emptyForm();
+  schedule = defaultSchedule();
+  readonly weekDays = WEEK_DAYS;
 
   visibleOrders = computed(() => {
     const filter = this.filter();
     const list = this.orders();
-    return filter === 'active' ? list.filter((o) => ACTIVE.has(o.status)) : list.filter((o) => o.status === filter);
+    if (filter === 'active') {
+      return list.filter((o) => ACTIVE.has(o.status) && (o.status === 'RECEIVED' || !o.scheduledFor || this.isDue(o)));
+    }
+    return filter === 'scheduled' ? this.scheduledOrders() : list.filter((o) => o.status === filter);
   });
+  scheduledOrders = computed(() =>
+    this.orders()
+      .filter((o) => ACTIVE.has(o.status) && !!o.scheduledFor)
+      .sort((a, b) => a.scheduledFor!.localeCompare(b.scheduledFor!)),
+  );
   newCount = computed(() => this.orders().filter((o) => o.status === 'RECEIVED').length);
   storeUrl = computed(() => `${location.origin}/pedir/${this.settings()?.slug ?? ''}`);
 
@@ -496,8 +559,25 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
     this.filter.set(filter);
   }
 
-  statusLabel(status: DeliveryOrderStatus): string {
-    return STATUS_LABELS[status];
+  emptyMessage(): string {
+    if (this.filter() === 'scheduled') return 'Nenhuma encomenda em aberto.';
+    return this.filter() === 'active'
+      ? 'Nenhum pedido em andamento. Divulgue o link do cardápio para receber pedidos.'
+      : 'Nada por aqui ainda.';
+  }
+
+  statusLabel(order: DeliveryOrder): string {
+    if (order.scheduledFor && order.status === 'RECEIVED') return 'Nova encomenda';
+    if (order.scheduledFor && order.status === 'ACCEPTED') return 'Confirmada';
+    return STATUS_LABELS[order.status];
+  }
+
+  scheduled(instant: string): string {
+    return scheduleLabel(instant);
+  }
+
+  isDue(order: DeliveryOrder): boolean {
+    return !!order.scheduledFor && brasiliaDate(order.scheduledFor) <= brasiliaDate(Date.now());
   }
 
   paymentLabel(method: DeliveryPaymentMethod): string {
@@ -519,6 +599,14 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
   customerWhatsapp(order: DeliveryOrder): string {
     const name = order.customerName.split(' ')[0];
     const store = this.settings()?.storeName ?? '';
+    if (order.scheduledFor && (order.status === 'RECEIVED' || order.status === 'ACCEPTED')) {
+      const when = scheduleLabel(order.scheduledFor);
+      const text =
+        order.status === 'RECEIVED'
+          ? `Olá, ${name}! Recebemos sua encomenda #${order.number} para ${when} aqui na ${store}.`
+          : `Olá, ${name}! Sua encomenda #${order.number} está confirmada para ${when}.`;
+      return `https://wa.me/${order.customerPhone}?text=${encodeURIComponent(text)}`;
+    }
     const messages: Record<DeliveryOrderStatus, string> = {
       AWAITING_PAYMENT: `Olá, ${name}! Estamos aguardando o Pix do pedido #${order.number}.`,
       RECEIVED: `Olá, ${name}! Recebemos seu pedido #${order.number} aqui na ${store}.`,
@@ -553,6 +641,9 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
         this.replace(updated);
         this.busy.set(null);
         this.feature.refreshNewOrders();
+        if (status === 'ACCEPTED' && updated.scheduledFor && !this.isDue(updated)) {
+          this.snackBar.open(`Encomenda #${order.number} confirmada. Ela fica em Encomendas até o dia.`, 'OK', { duration: 5000 });
+        }
       },
       error: (error: HttpErrorResponse) => {
         this.busy.set(null);
@@ -626,6 +717,11 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
     this.form.acceptedPayments = checked ? [...current, method] : current;
   }
 
+  toggleDay(day: WeekDay, checked: boolean): void {
+    const current = this.schedule.days.filter((d) => d !== day);
+    this.schedule.days = checked ? [...current, day] : current;
+  }
+
   toggleOpen(): void {
     const current = this.settings();
     if (!current) return;
@@ -642,6 +738,14 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
       this.snackBar.open('Escolha ao menos uma forma de pagamento.', 'OK', { duration: 4000 });
       return;
     }
+    if (this.schedule.enabled && this.schedule.days.length === 0) {
+      this.snackBar.open('Escolha ao menos um dia da semana para as encomendas.', 'OK', { duration: 4000 });
+      return;
+    }
+    if (this.schedule.enabled && !(this.schedule.opensAt < this.schedule.closesAt)) {
+      this.snackBar.open('O último horário da encomenda precisa ser depois do primeiro.', 'OK', { duration: 4000 });
+      return;
+    }
     this.saving.set(true);
     const request: DeliverySettingsRequest = {
       ...this.form,
@@ -649,6 +753,13 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
       deliveryFee: Number(this.form.deliveryFee) || 0,
       minimumOrder: Number(this.form.minimumOrder) || 0,
       estimatedMinutes: Math.round(Number(this.form.estimatedMinutes) || 40),
+      schedule: this.schedule.enabled
+        ? {
+            ...this.schedule,
+            minHours: Math.round(Number(this.schedule.minHours) || 24),
+            maxDays: Math.round(Number(this.schedule.maxDays) || 30),
+          }
+        : { ...(this.settings()?.schedule ?? defaultSchedule()), enabled: false },
     };
     this.deliveryService.updateSettings(request).subscribe({
       next: (settings) => {
@@ -700,6 +811,8 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
 
   private applySettings(settings: DeliverySettings): void {
     this.settings.set(settings);
+    const schedule = settings.schedule ?? defaultSchedule();
+    this.schedule = { ...schedule, days: [...schedule.days] };
     this.form = {
       enabled: settings.enabled,
       open: settings.open,

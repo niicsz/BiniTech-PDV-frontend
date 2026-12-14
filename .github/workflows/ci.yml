@@ -44,6 +44,9 @@ jobs:
       - name: Test annual plan copy
         run: npm run test:planos
 
+      - name: Test scheduled orders
+        run: npm run test:encomendas
+
   docker:
     name: Docker Build
     runs-on: ubuntu-latest

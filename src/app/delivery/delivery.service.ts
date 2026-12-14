@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { DeliverySchedule } from './schedule';
 
 export type DeliveryOrderStatus = 'AWAITING_PAYMENT' | 'RECEIVED' | 'ACCEPTED' | 'DISPATCHED' | 'COMPLETED' | 'CANCELLED';
 export type DeliveryFulfillment = 'DELIVERY' | 'PICKUP';
@@ -22,6 +23,7 @@ export interface DeliverySettings {
   pickupAddress: string | null;
   acceptedPayments: DeliveryPaymentMethod[];
   pixKey: string | null;
+  schedule?: DeliverySchedule | null;
   logoUrl?: string | null;
   coverUrl?: string | null;
 }
@@ -66,6 +68,7 @@ export interface DeliveryOrder {
   notes?: string | null;
   saleId?: string | null;
   paidAt?: string | null;
+  scheduledFor?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -78,6 +81,7 @@ export interface PublicProduct {
   available: boolean;
   maxQuantity: number;
   unit?: 'UN' | 'KG';
+  preorder?: boolean;
   imageUrl?: string | null;
 }
 
@@ -96,6 +100,7 @@ export interface PublicStore {
   pickupAddress?: string | null;
   acceptedPayments: DeliveryPaymentMethod[];
   pixIntegrated?: boolean;
+  schedule?: DeliverySchedule | null;
   products: PublicProduct[];
 }
 
@@ -109,6 +114,7 @@ export interface PlaceOrderRequest {
   notes?: string | null;
   items: { productId: string; quantity: number; notes?: string | null }[];
   couponCode?: string | null;
+  scheduledFor?: string | null;
 }
 
 export type CouponKind = 'PERCENT' | 'FIXED';
@@ -160,6 +166,7 @@ export interface PlacedOrder {
   paid?: boolean;
   pix?: PlacedOrderPix | null;
   whatsappUrl?: string | null;
+  scheduledFor?: string | null;
   createdAt: string;
 }
 
