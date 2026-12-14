@@ -742,7 +742,7 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
       this.snackBar.open('Escolha ao menos um dia da semana para as encomendas.', 'OK', { duration: 4000 });
       return;
     }
-    if (this.schedule.enabled && !(this.schedule.opensAt < this.schedule.closesAt)) {
+    if (this.schedule.enabled && this.schedule.opensAt >= this.schedule.closesAt) {
       this.snackBar.open('O último horário da encomenda precisa ser depois do primeiro.', 'OK', { duration: 4000 });
       return;
     }
