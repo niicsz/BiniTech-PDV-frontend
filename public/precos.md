@@ -25,7 +25,8 @@ Todos os planos têm vendas ilimitadas e crediário (vendas fiadas), funcionam n
 - Vendas ilimitadas
 - Produtos ilimitados
 - 10 operadores de caixa
-- Todos os recursos
+- Crediário e devedores (vendas fiadas)
+- Suporte prioritário
 
 ## Regras de cobrança
 

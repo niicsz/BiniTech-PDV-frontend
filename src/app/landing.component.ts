@@ -738,7 +738,7 @@ export class LandingComponent {
     {
       name: 'Enterprise', price: PLAN_MONTHLY_PRICE['enterprise'], oldPrice: null as number | null, featured: false,
       upgrades: [{ was: 'Até 5.000 vendas/mês', now: 'Vendas ilimitadas' }, { was: 'Até 2.000 produtos', now: 'Produtos ilimitados' }],
-      items: ['10 operadores de caixa', 'Todos os recursos'],
+      items: ['10 operadores de caixa', 'Crediário e devedores', 'Suporte prioritário'],
     },
   ];
 
