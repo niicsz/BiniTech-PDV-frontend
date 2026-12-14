@@ -14,7 +14,7 @@
 - Frente de caixa: venda por código de barras ou busca, pagamento dividido entre dinheiro (com troco automático), Pix, cartão de crédito, cartão de débito e fiado, cupom de 48 colunas para impressora matricial ou térmica
 - Controle de estoque: baixa automática a cada venda, alerta de produtos em falta, NCM e CFOP por produto
 - Importação de produtos: arquivo CSV, XLSX ou XLS com até 50 mil produtos, revisados na tela antes de salvar
-- Crediário: registro de vendas fiadas e acompanhamento de quem deve
+- Crediário: registro de vendas fiadas e acompanhamento de quem deve, em todos os planos
 - Delivery: cardápio online da loja; o pedido chega no WhatsApp e, ao ser concluído, vira venda no caixa com baixa no estoque
 - NFC-e opcional: emitida com o certificado A1 da loja direto na SEFAZ, com CPF na nota e contingência offline; quem vende como pessoa física pode deixar desligada
 - Relatórios: faturamento, custo e lucro por período, com comprovante e nota de cada venda

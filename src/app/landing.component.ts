@@ -181,7 +181,7 @@ import {
         <div class="section-head">
           <span class="kicker">[ planos ]</span>
           <h2>Preço justo,<br /> sem surpresa</h2>
-          <p>Escolha o tamanho da sua operação. Todos os planos têm caixa, estoque, NFC-e opcional
+          <p>Escolha o tamanho da sua operação. Todos os planos têm caixa, estoque, fiado, NFC-e opcional
             e segurança em dois fatores. Pague por mês ou por ano, no cartão ou no Pix.</p>
         </div>
         <div class="promo-strip reveal" role="note">
@@ -718,7 +718,7 @@ export class LandingComponent {
     { icon: 'receipt_long', title: 'NFC-e direto na SEFAZ', desc: 'Emita cupom fiscal com o seu certificado A1, CPF na nota e contingência offline. Só liga quem precisa: pessoa física vende sem nota.' },
     { icon: 'inventory_2', title: 'Controle de estoque', desc: 'Baixa automática a cada venda, alerta de produtos em falta e dados fiscais (NCM, CFOP) por produto.' },
     { icon: 'upload_file', title: 'Importação por planilha', desc: 'Traga seu catálogo de um arquivo CSV ou Excel, revise e corrija antes de salvar. Até 50 mil produtos de uma vez.' },
-    { icon: 'account_balance_wallet', title: 'Crediário e devedores', desc: 'Registre fiados e acompanhe quem precisa pagar, sem caderninho.' },
+    { icon: 'account_balance_wallet', title: 'Crediário e devedores', desc: 'Registre fiados e acompanhe quem precisa pagar, sem caderninho. Incluído em todos os planos.' },
     { icon: 'bar_chart', title: 'Relatórios com lucro', desc: 'Faturamento, custo e lucro por período. Abra qualquer venda para ver o comprovante e a nota fiscal.' },
     { icon: 'groups', title: 'Equipe com permissões', desc: 'Cada operador com seu acesso; o administrador cadastra, desativa e gerencia toda a equipe.' },
     { icon: 'verified_user', title: 'Segurança em dois fatores', desc: 'Login com app autenticador e códigos de recuperação. Tudo na nuvem, com backup automático.' },
@@ -728,7 +728,7 @@ export class LandingComponent {
     {
       name: 'Starter', price: PLAN_MONTHLY_PRICE['starter'], oldPrice: null as number | null, featured: false,
       upgrades: [{ was: 'Até 300 vendas/mês', now: 'Vendas ilimitadas' }, { was: 'Até 200 produtos', now: 'Até 3.000 produtos' }],
-      items: ['1 operador de caixa', 'Relatórios essenciais'],
+      items: ['1 operador de caixa', 'Crediário e devedores', 'Relatórios essenciais'],
     },
     {
       name: 'Pro', price: PLAN_MONTHLY_PRICE['pro'], oldPrice: 199 as number | null, featured: true,

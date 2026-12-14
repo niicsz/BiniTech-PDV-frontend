@@ -21,7 +21,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Posso controlar vendas fiadas?',
-    a: 'Sim. O recurso de crediário permite registrar vendas fiadas e acompanhar os valores pendentes de cada cliente.',
+    a: 'Sim, em todos os planos. O recurso de crediário permite registrar vendas fiadas e acompanhar os valores pendentes de cada cliente.',
   },
   {
     q: 'O BiniTech PDV emite nota fiscal (NFC-e)?',
