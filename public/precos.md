@@ -1,14 +1,15 @@
 # Preços do BiniTech PDV
 
-Sistema de ponto de venda online (PDV na nuvem) para mercadinhos, padarias e lojas de bairro no Brasil. Valores em reais (BRL), por loja. Atualizado em 07/12/2026.
+Sistema de ponto de venda online (PDV na nuvem) para mercadinhos, padarias e lojas de bairro no Brasil. Valores em reais (BRL), por loja. Atualizado em 14/12/2026.
 
-Todos os planos têm vendas ilimitadas, funcionam no navegador sem instalar nada e não têm taxa de adesão. Cada plano pode ser pago por mês ou por ano; no anual você paga 10 mensalidades e usa 12 meses (2 meses grátis).
+Todos os planos têm vendas ilimitadas e crediário (vendas fiadas), funcionam no navegador sem instalar nada e não têm taxa de adesão. Cada plano pode ser pago por mês ou por ano; no anual você paga 10 mensalidades e usa 12 meses (2 meses grátis).
 
 ## Starter: R$ 99/mês ou R$ 990/ano
 
 - Vendas ilimitadas
 - Até 3.000 produtos ativos
 - 1 operador de caixa
+- Crediário e devedores (vendas fiadas)
 - Relatórios essenciais
 
 ## Pro: R$ 149/mês ou R$ 1.490/ano
