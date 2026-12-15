@@ -5,16 +5,21 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { OfflineSaleQueueService } from '../../services/offline-sale-queue.service';
 
+function savedLabel(waiting: number): string {
+  if (waiting === 0) return '';
+  return waiting === 1 ? ' 1 venda guardada.' : ` ${waiting} vendas guardadas.`;
+}
+
 @Component({
   selector: 'app-offline-sales-bar',
   standalone: true,
   imports: [CommonModule, MatButtonModule, MatCardModule, MatIconModule],
   template: `
-    <div *ngIf="message()" class="offline-bar" [class.problem]="queue.withProblem().length > 0" role="status">
+    <output *ngIf="message()" class="offline-bar" [class.problem]="queue.withProblem().length > 0">
       <mat-icon class="offline-bar-icon">{{ queue.online() ? 'cloud_upload' : 'cloud_off' }}</mat-icon>
       <span class="offline-bar-text">{{ message() }}</span>
       <button mat-button type="button" *ngIf="queue.sales().length > 0" (click)="open = true">Ver vendas</button>
-    </div>
+    </output>
 
     <div class="modal-overlay" *ngIf="open" (click)="close()" (keydown.escape)="close()">
       <mat-card class="modal-content offline-modal" (click)="$event.stopPropagation()" appearance="outlined"
@@ -90,8 +95,7 @@ export class OfflineSalesBarComponent {
         : `${refused} vendas feitas sem internet foram recusadas pelo sistema. Veja o motivo.`;
     }
     if (!this.queue.online()) {
-      const saved = waiting === 0 ? '' : waiting === 1 ? ' 1 venda guardada.' : ` ${waiting} vendas guardadas.`;
-      return `Sem internet. Pode continuar vendendo: as vendas ficam guardadas neste aparelho e entram sem NFC-e.${saved}`;
+      return `Sem internet. Pode continuar vendendo: as vendas ficam guardadas neste aparelho e entram sem NFC-e.${savedLabel(waiting)}`;
     }
     if (waiting > 0) {
       return waiting === 1 ? 'Enviando 1 venda feita sem internet.' : `Enviando ${waiting} vendas feitas sem internet.`;
