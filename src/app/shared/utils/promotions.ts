@@ -83,7 +83,7 @@ export function promotionPrice(
   quantity: number,
   unit: ProductUnit | null | undefined
 ): Omit<AppliedPromotion, 'promotionId' | 'promotionName'> | null {
-  if (cents(regularPrice) < 1 || !(quantity > 0)) return null;
+  if (cents(regularPrice) < 1 || !Number.isFinite(quantity) || quantity <= 0) return null;
   switch (promotion.kind) {
     case 'FIXED_PRICE':
       return withUnitPrice(cents(promotion.price) / 100, regularPrice, quantity);
