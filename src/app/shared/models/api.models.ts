@@ -65,6 +65,7 @@ export interface SaleDTO {
   cashSessionId?: string;
   preSaleId?: string;
   offline?: boolean;
+  promotionDiscount?: number;
 }
 
 export type SaleStatus = 'COMPLETED' | 'PARTIALLY_RETURNED' | 'RETURNED';
@@ -109,6 +110,10 @@ export interface SaleItemDTO {
   subtotal?: number;
   discount?: number;
   surcharge?: number;
+  regularPrice?: number;
+  promotionDiscount?: number;
+  promotionId?: string;
+  promotionName?: string;
 }
 
 export interface CreateSaleDTO {
@@ -129,6 +134,8 @@ export interface CreateSaleItemDTO {
   productId: string;
   quantity: number;
   unitPrice?: number;
+  promotionId?: string;
+  promotionDiscount?: number;
 }
 
 export interface PaymentDTO {

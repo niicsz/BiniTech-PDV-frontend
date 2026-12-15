@@ -9,4 +9,8 @@ export interface CartItem {
   subtotal: number;
   stockQuantity?: number;
   unit?: ProductUnit;
+  regularPrice?: number;
+  promotionDiscount?: number;
+  promotionId?: string;
+  promotionName?: string;
 }

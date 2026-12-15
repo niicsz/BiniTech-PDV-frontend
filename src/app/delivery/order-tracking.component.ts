@@ -75,7 +75,7 @@ interface Step {
         <section class="box">
           <ul>
             @for (item of o.items; track $index) {
-              <li><span>{{ item.quantity }}x {{ item.description }}</span><span class="money">{{ money(item.subtotal) }}</span></li>
+              <li><span>{{ item.quantity }}x {{ item.description }}@if (item.promotionName) { <small> · {{ item.promotionName }}</small> }</span><span class="money">{{ money(item.subtotal) }}</span></li>
             }
           </ul>
           @if ((o.discount ?? 0) > 0) {

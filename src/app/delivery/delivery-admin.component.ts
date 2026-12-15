@@ -183,6 +183,7 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
                       <li>
                         <span>{{ item.quantity }}x {{ item.description }}</span>
                         <span class="money">{{ money(item.subtotal) }}</span>
+                        @if (item.promotionName) { <em>{{ item.promotionName }}</em> }
                         @if (item.notes) { <em>{{ item.notes }}</em> }
                       </li>
                     }

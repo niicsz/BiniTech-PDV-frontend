@@ -12,6 +12,7 @@
     "test:planos": "node --experimental-strip-types --test tests/planos.test.mjs",
     "test:encomendas": "node --experimental-strip-types --test tests/encomendas.test.mjs",
     "test:offline": "node --experimental-strip-types --test tests/vendas-offline.test.mjs",
+    "test:promocoes": "node --experimental-strip-types --test tests/promocoes.test.mjs",
     "lint": "ng lint"
   },
   "private": true,

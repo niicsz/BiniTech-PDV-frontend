@@ -31,9 +31,17 @@ import { formatQuantity } from '../../../shared/utils/quantity';
             (click)="selectItem.emit(i)">
             <td class="col-seq">{{ i + 1 }}</td>
             <td class="col-barcode">{{ item.barcode }}</td>
-            <td class="col-desc">{{ item.description }}</td>
+            <td class="col-desc">
+              {{ item.description }}
+              <span class="promo-tag" *ngIf="item.promotionName">
+                <mat-icon aria-hidden="true">sell</mat-icon>{{ item.promotionName }}<ng-container *ngIf="(item.promotionDiscount ?? 0) > 0"> · − R$ {{ item.promotionDiscount | number:'1.2-2' }}</ng-container>
+              </span>
+            </td>
             <td class="col-qty">{{ formatQuantity(item.quantity, item.unit) }}</td>
-            <td class="col-price">R$ {{ item.unitPrice | number:'1.2-2' }}{{ item.unit === 'KG' ? '/kg' : '' }}</td>
+            <td class="col-price">
+              <s class="regular-price" *ngIf="(item.regularPrice ?? 0) > item.unitPrice">R$ {{ item.regularPrice | number:'1.2-2' }}</s>
+              R$ {{ item.unitPrice | number:'1.2-2' }}{{ item.unit === 'KG' ? '/kg' : '' }}
+            </td>
             <td class="col-subtotal">R$ {{ item.subtotal | number:'1.2-2' }}</td>
             <td class="col-actions">
               <button mat-icon-button matTooltip="Remover item" color="warn"
@@ -59,6 +67,29 @@ import { formatQuantity } from '../../../shared/utils/quantity';
     </div>
   `,
   styles: [`
+    .promo-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--success, #1b7f3b);
+      background: var(--success-bg, #e8f5ec);
+      white-space: nowrap;
+    }
+    .promo-tag mat-icon {
+      width: 14px;
+      height: 14px;
+      font-size: 14px;
+    }
+    .regular-price {
+      display: block;
+      font-size: 11px;
+      color: var(--text-secondary, #6b7280);
+    }
     .cart-wrapper {
       flex: 1;
       background: var(--surface);

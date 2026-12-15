@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { DeliverySchedule } from './schedule';
+import { Promotion } from '../shared/utils/promotions';
 
 export type DeliveryOrderStatus = 'AWAITING_PAYMENT' | 'RECEIVED' | 'ACCEPTED' | 'DISPATCHED' | 'COMPLETED' | 'CANCELLED';
 export type DeliveryFulfillment = 'DELIVERY' | 'PICKUP';
@@ -47,6 +48,8 @@ export interface DeliveryOrderItem {
   quantity: number;
   notes?: string | null;
   subtotal: number;
+  promotionDiscount?: number;
+  promotionName?: string | null;
 }
 
 export interface DeliveryOrder {
@@ -102,6 +105,7 @@ export interface PublicStore {
   pixIntegrated?: boolean;
   schedule?: DeliverySchedule | null;
   products: PublicProduct[];
+  promotions?: Promotion[];
 }
 
 export interface PlaceOrderRequest {
