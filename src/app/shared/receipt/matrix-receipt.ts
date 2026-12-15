@@ -133,12 +133,14 @@ export function buildSaleReceipt(sale: SaleDTO, options: ReceiptOptions = {}): s
     lines.push(
       ...descriptionLines,
       columns(`     ${receiptQuantity(item.quantity, item.unit)} x ${money(item.unitPrice)}`, money(item.subtotal), width),
+      ...promotionLines(item, width),
     );
   });
 
   lines.push(rule);
-  if ((sale.discount ?? 0) > 0 || (sale.surcharge ?? 0) > 0) {
+  if ((sale.discount ?? 0) > 0 || (sale.surcharge ?? 0) > 0 || (sale.promotionDiscount ?? 0) > 0) {
     lines.push(columns('Subtotal', money(sale.itemsTotal), width));
+    if ((sale.promotionDiscount ?? 0) > 0) lines.push(columns('Promocoes', `- ${money(sale.promotionDiscount)}`, width));
     if ((sale.discount ?? 0) > 0) lines.push(columns('Desconto', `- ${money(sale.discount)}`, width));
     if ((sale.surcharge ?? 0) > 0) lines.push(columns('Acrescimo', `+ ${money(sale.surcharge)}`, width));
   }
@@ -187,7 +189,24 @@ function returnItemLines(saleReturn: SaleReturnDTO, width: number): string[] {
 }
 
 export function netSubtotal(item: SaleItemDTO): number {
-  return Math.round(((item.subtotal ?? 0) - (item.discount ?? 0) + (item.surcharge ?? 0)) * 100) / 100;
+  return (
+    Math.round(
+      ((item.subtotal ?? 0) - (item.promotionDiscount ?? 0) - (item.discount ?? 0) + (item.surcharge ?? 0)) * 100,
+    ) / 100
+  );
+}
+
+function promotionLines(item: SaleItemDTO, width: number): string[] {
+  if (!item.promotionName) return [];
+  const name = plain(item.promotionName).toUpperCase();
+  if ((item.promotionDiscount ?? 0) > 0) {
+    return [columns(`     ${name}`.slice(0, width - 12), `- ${money(item.promotionDiscount)}`, width)];
+  }
+  const regular = item.regularPrice ?? 0;
+  if (regular > (item.unitPrice ?? 0)) {
+    return [columns(`     ${name}`.slice(0, width - 12), `de ${money(regular)}`, width)];
+  }
+  return [];
 }
 
 function cashSalesLines(session: CashSessionDTO, width: number): string[] {

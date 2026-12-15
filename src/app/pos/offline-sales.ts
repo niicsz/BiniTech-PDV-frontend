@@ -33,18 +33,24 @@ export function offlineReceipt(request: CreateSaleDTO, cart: CartItem[], clientS
     quantity: request.items[index]?.quantity ?? item.quantity,
     unit: item.unit,
     unitPrice: item.unitPrice,
-    subtotal: item.subtotal
+    subtotal: cents(item.subtotal + (item.promotionDiscount ?? 0)),
+    regularPrice: item.regularPrice ?? item.unitPrice,
+    promotionDiscount: item.promotionDiscount ?? 0,
+    promotionId: item.promotionId,
+    promotionName: item.promotionName
   }));
   const itemsTotal = cents(items.reduce((sum, item) => sum + (item.subtotal ?? 0), 0));
+  const promotionDiscount = cents(items.reduce((sum, item) => sum + (item.promotionDiscount ?? 0), 0));
   const discount = request.discount ?? 0;
   const surcharge = request.surcharge ?? 0;
-  const totalAmount = cents(itemsTotal - discount + surcharge);
+  const totalAmount = cents(itemsTotal - promotionDiscount - discount + surcharge);
   const totalPaid = cents(request.payments.reduce((sum, payment) => sum + payment.amount, 0));
   return {
     id: clientSaleId,
     items,
     payments: request.payments,
     itemsTotal,
+    promotionDiscount,
     discount,
     surcharge,
     totalAmount,

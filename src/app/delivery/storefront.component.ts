@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { DeliveryFulfillment, DeliveryPaymentMethod, DeliveryService, PAYMENT_LABELS, PlacedOrder, PublicProduct, PublicStore, brl, CouponQuote } from './delivery.service';
 import { PREORDER_MAX_QUANTITY, leadTimeLabel, scheduleDays, scheduleLabel, scheduledInstant } from './schedule';
 import { imageSrc } from '../core/image-url';
+import { Promotion, bestPromotion, describePromotion, lineAfterPromotion, offerFor, promotionPrice, runningPromotions } from '../shared/utils/promotions';
 
 interface CartLine {
   productId: string;
@@ -114,7 +115,14 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
                           {{ product.description }}
                           @if (onlyPreorder(product)) { <small class="p-tag">Sob encomenda</small> }
                         </span>
-                        <span class="p-price">{{ orderable(product) ? money(product.price) + (product.unit === 'KG' ? '/kg' : '') : 'Esgotado' }}</span>
+                        <span class="p-price">
+                          @if (orderable(product) && promoUnitPrice(product); as promo) {
+                            <s class="p-old">{{ money(product.price) }}</s> {{ money(promo) }}{{ product.unit === 'KG' ? '/kg' : '' }}
+                          } @else {
+                            {{ orderable(product) ? money(product.price) + (product.unit === 'KG' ? '/kg' : '') : 'Esgotado' }}
+                          }
+                          @if (orderable(product) && cardLabel(product); as label) { <small class="p-promo">{{ label }}</small> }
+                        </span>
                         @if (inCart(product.id) > 0) { <span class="p-qty">{{ inCart(product.id) }}</span> }
                       </button>
                     </li>
@@ -136,8 +144,9 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
                   <li>
                     <div class="line-top">
                       <strong>{{ line.product.description }}</strong>
-                      <span class="money">{{ money(line.product.price * line.quantity) }}</span>
+                      <span class="money">{{ money(line.total) }}</span>
                     </div>
+                    @if (line.promotionName) { <p class="p-promo line-promo">{{ line.promotionName }} · você economiza {{ money(line.saving) }}</p> }
                     <div class="line-bottom">
                       <div class="stepper">
                         <button type="button" (click)="change(line.product, -1)" aria-label="Diminuir">−</button>
@@ -309,7 +318,10 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
               <img class="sheet-photo" [src]="photo" [alt]="product.description" />
             }
             <h3>{{ product.description }}</h3>
-            <p class="money big">{{ money(product.price) }}{{ product.unit === 'KG' ? '/kg' : '' }}</p>
+            <p class="money big">
+              @if (promoUnitPrice(product); as promo) { <s class="p-old">{{ money(product.price) }}</s> {{ money(promo) }} } @else { {{ money(product.price) }} }{{ product.unit === 'KG' ? '/kg' : '' }}
+            </p>
+            @if (offer(product); as promo) { <p class="p-promo">{{ promo.name }} · {{ promoLabel(promo) }}</p> }
             @if (onlyPreorder(product)) {
               <p class="fine left">Feito sob encomenda: você escolhe o dia e o horário ao fechar o pedido.</p>
             }
@@ -320,7 +332,7 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
                 <span>{{ draftQty }}</span>
                 <button type="button" (click)="draftQty = draftQty < limit(product) ? draftQty + 1 : draftQty" aria-label="Aumentar">+</button>
               </div>
-              <button type="button" class="cta" (click)="add(product)">Adicionar · {{ money(product.price * draftQty) }}</button>
+              <button type="button" class="cta" (click)="add(product)">Adicionar · {{ money(draftTotal(product)) }}</button>
             </div>
           </div>
         }
@@ -375,7 +387,10 @@ const CUSTOMER_TTL_MS = 30 * 24 * 60 * 60 * 1000;
     .product:disabled { opacity:.55; cursor:not-allowed; }
     .p-name { font-weight:600; font-size:15px; }
     .p-tag { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:100px; border:1px solid var(--border); font-size:11.5px; font-weight:600; color:var(--text-secondary); white-space:nowrap; }
-    .p-price { font-weight:700; color:var(--success); font-variant-numeric:tabular-nums; }
+    .p-price { font-weight:700; color:var(--success); font-variant-numeric:tabular-nums; display:flex; flex-direction:column; align-items:flex-end; }
+    .p-old { color:var(--text-tertiary); font-weight:500; font-size:.85em; }
+    .p-promo { font-size:12px; font-weight:700; color:var(--success); }
+    .line-promo { margin:2px 0 0; }
     .product:disabled .p-price { color:var(--text-tertiary); }
     .p-qty { position:absolute; top:-8px; left:-6px; background:var(--primary); color:#fff; border-radius:100px; font-size:12px; font-weight:700; padding:1px 8px; }
     .empty { text-align:center; color:var(--text-secondary); padding:32px 16px; }
@@ -514,15 +529,49 @@ export class StorefrontComponent implements OnInit {
     }));
   });
 
+  running = computed(() => runningPromotions(this.store()?.promotions, new Date()));
+
   cartView = computed(() => {
     const byId = new Map((this.store()?.products ?? []).map((p) => [p.id, p]));
     return this.cart()
       .map((line) => ({ line, product: byId.get(line.productId)!, quantity: line.quantity }))
-      .filter((l) => !!l.product);
+      .filter((l) => !!l.product)
+      .map((l) => ({ ...l, ...this.priced(l.product, l.quantity) }));
   });
 
   cartCount = computed(() => this.cartView().reduce((sum, l) => sum + l.quantity, 0));
-  subtotal = computed(() => this.round(this.cartView().reduce((sum, l) => sum + l.product.price * l.quantity, 0)));
+  subtotal = computed(() => this.round(this.cartView().reduce((sum, l) => sum + l.total, 0)));
+
+  private priced(product: PublicProduct, quantity: number): { total: number; saving: number; promotionName: string | null } {
+    const applied = bestPromotion(this.running(), product.id, product.price, quantity, product.unit);
+    const regular = lineAfterPromotion(product.price, quantity, 0);
+    if (!applied) return { total: regular, saving: 0, promotionName: null };
+    const total = lineAfterPromotion(applied.unitPrice, quantity, applied.promotionDiscount);
+    return { total, saving: this.round(regular - total), promotionName: applied.promotionName };
+  }
+
+  offer(product: PublicProduct): Promotion | null {
+    return offerFor(this.running(), product.id);
+  }
+
+  promoLabel(promotion: Promotion): string {
+    return describePromotion(promotion);
+  }
+
+  cardLabel(product: PublicProduct): string | null {
+    const promotion = this.offer(product);
+    return promotion && promotion.kind !== 'FIXED_PRICE' ? describePromotion(promotion) : null;
+  }
+
+  promoUnitPrice(product: PublicProduct): number | null {
+    const promotion = this.offer(product);
+    if (!promotion || promotion.kind === 'BUY_X_PAY_Y') return null;
+    return promotionPrice(promotion, product.price, 1, product.unit)?.unitPrice ?? null;
+  }
+
+  draftTotal(product: PublicProduct): number {
+    return this.priced(product, this.draftQty).total;
+  }
 
   days = computed(() => {
     const schedule = this.store()?.schedule;

@@ -45,6 +45,8 @@ import { FiscalFeatureService } from '../../../fiscal/fiscal-feature.service';
 import { MatrixReceiptComponent } from '../../../shared/receipt/matrix-receipt.component';
 import { buildSaleReceipt, printMatrix } from '../../../shared/receipt/matrix-receipt';
 import { cleanDocument } from '../../../shared/utils/documento';
+import { PromotionService } from '../../../promotions/promotion.service';
+import { bestPromotion, lineAfterPromotion, runningPromotions } from '../../../shared/utils/promotions';
 
 type SaleParams = Record<string, string | number | boolean>;
 
@@ -81,6 +83,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   preSale: PreSaleDTO | null = null;
   readonly offlineQueue = inject(OfflineSaleQueueService);
+  private readonly promotionService = inject(PromotionService);
   offlineSale = false;
   showPreSaleModal = false;
   preSaleNumber: number | null = null;
@@ -155,6 +158,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     console.info('[PosScreen] Tela PDV inicializada para:', this.loggedInUsername);
     this.focusBarcode();
     this.loadProducts();
+    this.loadPromotions();
     this.offlineQueue.start();
     this.checkTwoFactor();
     this.loadFiscalProfile();
@@ -296,6 +300,24 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   private twoFactorBannerKey(): string {
     return `binitech-2fa-banner-dismissed:${this.loggedInUsername}`;
+  }
+
+  private loadPromotions(): void {
+    this.promotionService.list().subscribe({
+      next: () => this.recalculateTotal(),
+      error: () => console.warn('[PosScreen] Não foi possível carregar as promoções')
+    });
+  }
+
+  private priceLine(item: CartItem, running = runningPromotions(this.promotionService.promotions(), new Date())): void {
+    const regular = item.regularPrice ?? item.unitPrice;
+    const applied = bestPromotion(running, item.productId, regular, item.quantity, item.unit);
+    item.regularPrice = regular;
+    item.unitPrice = applied?.unitPrice ?? regular;
+    item.promotionDiscount = applied?.promotionDiscount ?? 0;
+    item.promotionId = applied?.promotionId;
+    item.promotionName = applied?.promotionName;
+    item.subtotal = lineAfterPromotion(item.unitPrice, item.quantity, item.promotionDiscount);
   }
 
   loadProducts(): void {
@@ -576,7 +598,6 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     const unit: ProductUnit = product.unit ?? 'UN';
     if (existing) {
       existing.quantity = roundQuantity(existing.quantity + quantity);
-      existing.subtotal = lineSubtotal(existing.unitPrice, existing.quantity);
     } else {
       this.cart.push({
         productId: product.id!,
@@ -585,10 +606,12 @@ export class PosScreenComponent implements OnInit, OnDestroy {
         quantity,
         unit,
         unitPrice: product.price || 0,
+        regularPrice: product.price || 0,
         subtotal: lineSubtotal(product.price || 0, quantity),
         stockQuantity: product.stockQuantity ?? 0
       });
     }
+    this.promotionService.refreshIfStale();
     if (forceSkipStock) {
       this.hasOutOfStockItems = true;
     }
@@ -671,6 +694,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   }
 
   recalculateTotal(): void {
+    const running = runningPromotions(this.promotionService.promotions(), new Date());
+    this.cart.forEach(item => this.priceLine(item, running));
     this.total = this.cart.reduce((sum, item) => sum + Math.round(item.subtotal * 100), 0) / 100;
   }
 
@@ -759,6 +784,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
         quantity: item.quantity,
         unit: product.unit ?? 'UN',
         unitPrice,
+        regularPrice: unitPrice,
         subtotal: lineSubtotal(unitPrice, item.quantity),
         stockQuantity: product.stockQuantity ?? 0
       };
@@ -771,7 +797,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.showPreSaleModal = false;
     const priceChanged = preSale.items.some(item => {
       const line = lines.find(l => l.productId === item.productId);
-      return line && Math.abs(line.unitPrice - item.unitPrice) > 0.004;
+      return line && Math.abs((line.regularPrice ?? line.unitPrice) - item.unitPrice) > 0.004;
     });
     if (priceChanged) {
       this.showStatus(`Comanda #${preSale.number} carregada com os preços atuais do cadastro.`, 'info');
@@ -836,7 +862,6 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     }
     const item = this.cart[this.selectedCartIndex];
     item.quantity = quantity;
-    item.subtotal = lineSubtotal(item.unitPrice, item.quantity);
     this.recalculateTotal();
     this.showQuantityModal = false;
     this.showStatus(`Quantidade de "${item.description}" alterada para ${formatQuantity(item.quantity, item.unit)}`, 'success');
@@ -870,7 +895,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     const items: CreateSaleItemDTO[] = this.cart.map(item => ({
       productId: item.productId,
       quantity: roundQuantity(item.quantity),
-      unitPrice: item.unitPrice
+      unitPrice: item.unitPrice,
+      ...(item.promotionId ? { promotionId: item.promotionId, promotionDiscount: item.promotionDiscount ?? 0 } : {})
     }));
 
     const soldProductIds = this.cart.map(item => item.productId);

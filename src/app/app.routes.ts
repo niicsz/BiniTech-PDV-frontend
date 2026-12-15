@@ -163,6 +163,13 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'promocoes',
+    title: 'Promoções | BiniTech PDV',
+    data: seo({ title: 'Promoções | BiniTech PDV', noindex: true }),
+    loadComponent: () => import('./promotions/promotions.component').then(m => m.PromotionsComponent),
+    canActivate: [authGuard]
+  },
+  {
     path: 'sales-report',
     title: 'Relatórios | BiniTech PDV',
     data: seo({ title: 'Relatórios | BiniTech PDV', noindex: true }),
