@@ -10,6 +10,7 @@ import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { CashMovementType, CashSessionDTO, PaymentMethodEnum } from '../../../shared/models/api.models';
 import { CashSessionService } from '../../services/cash-session.service';
+import { OfflineSaleQueueService } from '../../services/offline-sale-queue.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { buildCashSessionReport, printMatrix } from '../../../shared/receipt/matrix-receipt';
 
@@ -130,6 +131,10 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
           <div class="warning" *ngIf="(session.pendingDeliveryOrders ?? 0) > 0">
             <mat-icon>delivery_dining</mat-icon>
             <span>Há {{ session.pendingDeliveryOrders }} pedido(s) de delivery em andamento. Confira antes de fechar.</span>
+          </div>
+          <div class="warning" *ngIf="offlineQueue.sales().length > 0">
+            <mat-icon>cloud_off</mat-icon>
+            <span>{{ offlineSalesWarning() }}</span>
           </div>
           <div class="summary">
             <div class="line"><span>Vendas</span><strong>{{ session.summary?.salesCount ?? 0 }}</strong></div>
@@ -261,6 +266,7 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
 export class CashBarComponent implements OnInit {
   private readonly cashSessions = inject(CashSessionService);
   private readonly authService = inject(AuthService);
+  readonly offlineQueue = inject(OfflineSaleQueueService);
 
   @Output() readonly sessionChange = new EventEmitter<CashSessionDTO | null>();
   @Output() readonly notify = new EventEmitter<string>();
@@ -321,6 +327,7 @@ export class CashBarComponent implements OnInit {
 
   startClose(): void {
     if (!this.session) return;
+    void this.offlineQueue.sync();
     this.cashSessions.get(this.session.id).subscribe({
       next: (session) => this.setSession(session),
       error: () => {},
@@ -361,8 +368,18 @@ export class CashBarComponent implements OnInit {
     });
   }
 
+  offlineSalesWarning(): string {
+    const count = this.offlineQueue.sales().length;
+    const sales = count === 1 ? '1 venda feita sem internet ainda não entrou' : `${count} vendas feitas sem internet ainda não entraram`;
+    return `${sales} no sistema. O caixa só fecha depois que elas forem enviadas ou descartadas.`;
+  }
+
   confirmClose(): void {
     if (!this.session) return;
+    if (this.offlineQueue.sales().length > 0) {
+      this.error = this.offlineSalesWarning();
+      return;
+    }
     const counted = this.countedValue();
     if (counted !== null && (!Number.isFinite(counted) || counted < 0)) {
       this.error = 'Informe um valor válido para o dinheiro contado.';

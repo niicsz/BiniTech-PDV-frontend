@@ -8,9 +8,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatChipsModule } from '@angular/material/chips';
-import { forkJoin } from 'rxjs';
+import { TimeoutError, forkJoin, timeout } from 'rxjs';
 import { ProductService } from '../../services/product.service';
 import { SaleService } from '../../services/sale.service';
+import { OfflineSaleQueueService, isConnectionFailure } from '../../services/offline-sale-queue.service';
+import { offlineReceipt } from '../../offline-sales';
 import { AuthService } from '../../../auth/services/auth.service';
 import { CartItem } from '../../../shared/models/cart.model';
 import {
@@ -33,6 +35,7 @@ import { PreSaleService, preSaleProblem } from '../../../pre-sales/pre-sale.serv
 import { CartTableComponent } from '../cart-table/cart-table.component';
 import { PaymentModalComponent, PaymentConfirmation } from '../payment-modal/payment-modal.component';
 import { CashBarComponent } from '../cash-bar/cash-bar.component';
+import { OfflineSalesBarComponent } from '../offline-sales-bar/offline-sales-bar.component';
 import { PixChargeModalComponent } from '../pix-charge-modal/pix-charge-modal.component';
 import { PixCharge, PixService } from '../../../pix/pix.service';
 import { PixFeatureService } from '../../../pix/pix-feature.service';
@@ -45,6 +48,9 @@ import { cleanDocument } from '../../../shared/utils/documento';
 
 type SaleParams = Record<string, string | number | boolean>;
 
+const SALE_TIMEOUT_MS = 15_000;
+const SALE_TIMEOUT_OFFLINE_MS = 5_000;
+
 interface PixSaleContext {
   params: SaleParams;
   productIds: string[];
@@ -53,7 +59,7 @@ interface PixSaleContext {
 @Component({
   selector: 'app-pos-screen',
   imports: [
-    CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, PixChargeModalComponent,
+    CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent,
     MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
@@ -74,6 +80,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   private readonly preSaleService = inject(PreSaleService);
 
   preSale: PreSaleDTO | null = null;
+  readonly offlineQueue = inject(OfflineSaleQueueService);
+  offlineSale = false;
   showPreSaleModal = false;
   preSaleNumber: number | null = null;
   preSaleLoading = false;
@@ -147,6 +155,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     console.info('[PosScreen] Tela PDV inicializada para:', this.loggedInUsername);
     this.focusBarcode();
     this.loadProducts();
+    this.offlineQueue.start();
     this.checkTwoFactor();
     this.loadFiscalProfile();
     this.pixFeature.ensureLoaded().subscribe();
@@ -860,7 +869,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   onPaymentsConfirmed(confirmation: PaymentConfirmation): void {
     const items: CreateSaleItemDTO[] = this.cart.map(item => ({
       productId: item.productId,
-      quantity: roundQuantity(item.quantity)
+      quantity: roundQuantity(item.quantity),
+      unitPrice: item.unitPrice
     }));
 
     const soldProductIds = this.cart.map(item => item.productId);
@@ -873,7 +883,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       ...(this.hasOutOfStockItems ? { skipStockValidation: true } : {}),
       ...(confirmation.discount > 0 ? { discount: confirmation.discount } : {}),
       ...(confirmation.surcharge > 0 ? { surcharge: confirmation.surcharge } : {}),
-      ...(this.preSale ? { preSaleId: this.preSale.id } : {})
+      ...(this.preSale ? { preSaleId: this.preSale.id } : {}),
+      clientSaleId: this.offlineQueue.newClientSaleId()
     };
 
     this.paymentProcessing = true;
@@ -892,12 +903,29 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
     console.info('[PosScreen] Finalizando venda com', items.length, 'item(ns), total:', this.total);
     if (this.pixFeature.active() && confirmation.payments.some(p => p.method === 'PIX')) {
+      if (!navigator.onLine) {
+        this.paymentProcessing = false;
+        this.paymentErrorMessage = 'Sem internet não dá para gerar o QR do Pix. Receba em dinheiro ou no cartão.';
+        return;
+      }
       this.startPixCharge(sale, saleParams, soldProductIds);
       return;
     }
-    this.saleService.create(sale).subscribe({
-      next: (result: SaleDTO) => this.completeSale(result, saleParams, soldProductIds),
+    if (!navigator.onLine) {
+      this.saveOffline(sale, saleParams);
+      return;
+    }
+    const wait = this.offlineQueue.online() ? SALE_TIMEOUT_MS : SALE_TIMEOUT_OFFLINE_MS;
+    this.saleService.create(sale).pipe(timeout(wait)).subscribe({
+      next: (result: SaleDTO) => {
+        this.offlineQueue.online.set(true);
+        this.completeSale(result, saleParams, soldProductIds);
+      },
       error: (err) => {
+        if (err instanceof TimeoutError || isConnectionFailure(err)) {
+          this.saveOffline(sale, saleParams);
+          return;
+        }
         this.paymentProcessing = false;
         const msg = err.error?.message || 'Erro ao finalizar a venda.';
         this.paymentErrorMessage = msg;
@@ -912,8 +940,42 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     });
   }
 
+  private saveOffline(sale: CreateSaleDTO, saleParams: SaleParams): void {
+    this.paymentProcessing = false;
+    if (sale.preSaleId) {
+      this.paymentErrorMessage = 'Sem internet não dá para fechar a comanda. Tente de novo quando a conexão voltar.';
+      return;
+    }
+    const receipt = offlineReceipt(sale, this.cart, sale.clientSaleId ?? this.offlineQueue.newClientSaleId());
+    if (!this.offlineQueue.enqueue(receipt, sale)) {
+      this.paymentErrorMessage = 'Sem internet e sem espaço para guardar a venda neste aparelho. Anote a venda e lance quando a conexão voltar.';
+      return;
+    }
+    this.analytics.track('sale_saved_offline', { ...saleParams, value: receipt.totalAmount ?? this.total });
+    this.decreaseLocalStock(sale.items);
+    this.lastSale = receipt;
+    this.offlineSale = true;
+    this.receiptLines = buildSaleReceipt(receipt, { operator: this.loggedInUsername });
+    this.nfce = null;
+    this.nfceError = '';
+    this.showPaymentModal = false;
+    this.showReceiptModal = true;
+    this.clearCart();
+    this.hasOutOfStockItems = false;
+  }
+
+  private decreaseLocalStock(items: CreateSaleItemDTO[]): void {
+    for (const item of items) {
+      const product = this.allProducts.find(p => p.id === item.productId);
+      if (product && typeof product.stockQuantity === 'number') {
+        product.stockQuantity = roundQuantity(product.stockQuantity - item.quantity);
+      }
+    }
+  }
+
   private completeSale(result: SaleDTO, saleParams: SaleParams, soldProductIds: string[]): void {
     this.paymentProcessing = false;
+    this.offlineSale = false;
     this.trackSaleCompleted({ ...saleParams, value: result.totalAmount ?? this.total });
     this.lastSale = result;
     this.receiptLines = buildSaleReceipt(result, { operator: this.loggedInUsername });

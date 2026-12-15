@@ -163,6 +163,7 @@
               {{ sale.id?.substring(0, 8) }}
               <span class="status-badge" *ngIf="statusLabel(sale)"
                     [class.status-returned]="sale.status === 'RETURNED'">{{ statusLabel(sale) }}</span>
+              <span class="status-badge status-offline" *ngIf="sale.offline" title="Feita sem internet e enviada depois, sem NFC-e">Sem internet</span>
             </td>
             <td class="col-date">{{ formatTimestamp(sale.timestamp) }}</td>
             <td class="col-products">
@@ -336,11 +337,11 @@
       <div class="nfce-box-title">
         <mat-icon>receipt_long</mat-icon>
         <strong>NFC-e</strong>
-        <span class="nfce-box-status">{{ nfceLoading ? 'Consultando...' : nfceLabel() }}</span>
+        <span class="nfce-box-status">{{ selectedSale.offline ? 'Sem NFC-e: venda feita sem internet' : nfceLoading ? 'Consultando...' : nfceLabel() }}</span>
       </div>
       <span class="nfce-key" *ngIf="nfce?.chave && canPrintNfce">{{ nfce?.chave }}</span>
       <p class="nfce-warning" *ngIf="nfce?.simplesWarning">{{ nfce?.simplesWarning }}</p>
-      <div class="receipt-dialog-actions" *ngIf="!nfceLoading">
+      <div class="receipt-dialog-actions" *ngIf="!nfceLoading && !selectedSale.offline">
         <button mat-stroked-button *ngIf="canIssueNfce" (click)="issueNfce()" [disabled]="nfceBusy">
           <mat-icon>send</mat-icon>
           {{ nfce?.status === 'REJECTED' ? 'Emitir de novo' : 'Emitir NFC-e' }}
