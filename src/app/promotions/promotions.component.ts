@@ -444,27 +444,41 @@ export class PromotionsComponent implements OnInit {
     const form = this.form;
     if (!form.name.trim()) return 'Dê um nome para a promoção.';
     if (form.productIds.length === 0) return 'Escolha ao menos um produto.';
-    if (form.kind === 'FIXED_PRICE') {
-      const price = Number(form.price);
-      if (!(price > 0)) return 'Informe o preço promocional.';
-      const regular = this.regularPrice();
-      if (regular !== null && price >= regular) return 'O preço promocional precisa ser menor que o preço normal.';
-    }
-    if (form.kind === 'PERCENT_OFF') {
-      const percent = Number(form.percent);
-      if (!Number.isInteger(percent) || percent < 1 || percent > 90) return 'O desconto precisa ficar entre 1% e 90%.';
-    }
-    if (form.kind === 'BUY_X_PAY_Y') {
-      const buy = Number(form.buyQuantity);
-      const pay = Number(form.payQuantity);
-      if (!Number.isInteger(buy) || buy < 2 || buy > 100) return 'Informe quantas unidades o cliente leva, de 2 a 100.';
-      if (!Number.isInteger(pay) || pay < 1 || pay >= buy) return 'O cliente precisa pagar menos unidades do que leva.';
-      const weighed = form.productIds.find(id => this.productsById().get(id)?.unit === 'KG');
-      if (weighed) return `Leve e pague vale só para produto vendido por unidade: ${this.productName(weighed)}.`;
-    }
+    const ruleProblem = this.validateRule(form);
+    if (ruleProblem) return ruleProblem;
     if (!form.startsAt) return 'Informe quando a promoção começa.';
     if (form.endsAt && new Date(form.endsAt) <= new Date(form.startsAt)) return 'O fim da promoção precisa ser depois do início.';
     return null;
+  }
+
+  private validateRule(form: PromotionForm): string | null {
+    switch (form.kind) {
+      case 'FIXED_PRICE':
+        return this.validateFixedPrice(Number(form.price));
+      case 'PERCENT_OFF': {
+        const percent = Number(form.percent);
+        return Number.isInteger(percent) && percent >= 1 && percent <= 90 ? null : 'O desconto precisa ficar entre 1% e 90%.';
+      }
+      case 'BUY_X_PAY_Y':
+        return this.validateBuyAndPay(form);
+      default:
+        return 'Escolha o tipo da promoção.';
+    }
+  }
+
+  private validateFixedPrice(price: number): string | null {
+    if (!Number.isFinite(price) || price <= 0) return 'Informe o preço promocional.';
+    const regular = this.regularPrice();
+    return regular !== null && price >= regular ? 'O preço promocional precisa ser menor que o preço normal.' : null;
+  }
+
+  private validateBuyAndPay(form: PromotionForm): string | null {
+    const buy = Number(form.buyQuantity);
+    const pay = Number(form.payQuantity);
+    if (!Number.isInteger(buy) || buy < 2 || buy > 100) return 'Informe quantas unidades o cliente leva, de 2 a 100.';
+    if (!Number.isInteger(pay) || pay < 1 || pay >= buy) return 'O cliente precisa pagar menos unidades do que leva.';
+    const weighed = form.productIds.find(id => this.productsById().get(id)?.unit === 'KG');
+    return weighed ? `Leve e pague vale só para produto vendido por unidade: ${this.productName(weighed)}.` : null;
   }
 
   private request(form: PromotionForm): SavePromotionRequest {
