@@ -239,10 +239,10 @@
       </p>
     </div>
 
-    <p class="offline-receipt-note" *ngIf="offlineSale" role="status">
+    <output class="offline-receipt-note" *ngIf="offlineSale">
       <mat-icon>cloud_off</mat-icon>
       <span>A venda vai para o sistema quando a internet voltar. Ela entra sem <span class="no-wrap">NFC-e</span>.</span>
-    </p>
+    </output>
 
     <div class="receipt-print-area" id="receiptArea" *ngIf="lastSale">
       <app-matrix-receipt [lines]="receiptLines"></app-matrix-receipt>
