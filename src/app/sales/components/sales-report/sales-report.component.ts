@@ -434,7 +434,7 @@ export class SalesReportComponent implements OnInit {
     this.nfceMessage = '';
     this.showCancel = false;
     this.cancelReason = '';
-    if (this.fiscalEnabled && sale.id) {
+    if (this.fiscalEnabled && sale.id && !sale.offline) {
       this.nfceLoading = true;
       this.fiscalService.getNfce(sale.id).subscribe({
         next: (document) => {

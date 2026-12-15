@@ -31,6 +31,8 @@
     (notify)="showStatus($event, 'success')">
   </app-cash-bar>
 
+  <app-offline-sales-bar (closed)="focusBarcode()"></app-offline-sales-bar>
+
   <div *ngIf="statusMessage" class="status-bar" [ngClass]="'status-' + statusType">
     <mat-icon class="status-icon">
       {{ statusType === 'success' ? 'check_circle' : statusType === 'error' ? 'error' : 'info' }}
@@ -228,7 +230,7 @@
       <div class="success-icon-wrapper">
         <mat-icon>check_circle</mat-icon>
       </div>
-      <h2>Venda Finalizada com Sucesso!</h2>
+      <h2>{{ offlineSale ? 'Venda guardada sem internet' : 'Venda Finalizada com Sucesso!' }}</h2>
       <p class="success-total" *ngIf="lastSale">
         R$ {{ lastSale.totalAmount | number:'1.2-2' }}
       </p>
@@ -237,11 +239,16 @@
       </p>
     </div>
 
+    <p class="offline-receipt-note" *ngIf="offlineSale" role="status">
+      <mat-icon>cloud_off</mat-icon>
+      <span>A venda vai para o sistema quando a internet voltar. Ela entra sem <span class="no-wrap">NFC-e</span>.</span>
+    </p>
+
     <div class="receipt-print-area" id="receiptArea" *ngIf="lastSale">
       <app-matrix-receipt [lines]="receiptLines"></app-matrix-receipt>
     </div>
 
-    <div class="nfce-panel" *ngIf="lastSale && canIssueNfce">
+    <div class="nfce-panel" *ngIf="lastSale && canIssueNfce && !offlineSale">
       <ng-container *ngIf="canRequestNfce">
         <div class="nfce-issue-row">
           <mat-form-field appearance="outline" class="nfce-cpf">

@@ -47,6 +47,9 @@ jobs:
       - name: Test scheduled orders
         run: npm run test:encomendas
 
+      - name: Test offline sales
+        run: npm run test:offline
+
   docker:
     name: Docker Build
     runs-on: ubuntu-latest
