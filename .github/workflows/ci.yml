@@ -53,6 +53,9 @@ jobs:
       - name: Test promotions
         run: npm run test:promocoes
 
+      - name: Test stores
+        run: npm run test:lojas
+
       - name: Test ABC curve
         run: npm run test:curva-abc
 

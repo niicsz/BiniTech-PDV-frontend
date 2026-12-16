@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../services/auth.service';
 import { AnalyticsService } from '../../../core/analytics.service';
+import { StoreService } from '../../../stores/store.service';
 import { twoFactorFeedback } from '../../two-factor-errors';
 import { isTwoFactorCode, sanitizeTwoFactorCode, twoFactorCodeHint } from '../../two-factor-code';
 
@@ -244,6 +245,8 @@ export class LoginComponent implements OnDestroy {
   private lockTimer?: ReturnType<typeof setTimeout>;
   readonly sessionEnded = inject(ActivatedRoute).snapshot.queryParamMap.get('sessao') === 'encerrada';
 
+  private readonly stores = inject(StoreService);
+
   constructor(
     private authService: AuthService,
     private router: Router,
@@ -332,7 +335,15 @@ export class LoginComponent implements OnDestroy {
     const role = this.authService.getRole() ?? 'unknown';
     this.analytics.setUserProperties({ role });
     this.analytics.track('login', { method, role });
-    this.router.navigate([target]);
+    if (!this.authService.canManageTenantUsers()) {
+      this.router.navigate([target]);
+      return;
+    }
+    this.loading = true;
+    this.stores.load().subscribe({
+      next: stores => this.router.navigate([stores.length > 1 ? '/escolher-loja' : target]),
+      error: () => this.router.navigate([target])
+    });
   }
 
   private showError(err: any, fallback: string): void {

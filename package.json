@@ -13,6 +13,7 @@
     "test:encomendas": "node --experimental-strip-types --test tests/encomendas.test.mjs",
     "test:offline": "node --experimental-strip-types --test tests/vendas-offline.test.mjs",
     "test:liberacao": "node --experimental-strip-types --test tests/liberacao.test.mjs",
+    "test:lojas": "node --experimental-strip-types --test tests/lojas.test.mjs",
     "test:curva-abc": "node --experimental-strip-types --test tests/curva-abc.test.mjs",
     "test:promocoes": "node --experimental-strip-types --test tests/promocoes.test.mjs",
     "lint": "ng lint"

@@ -1,0 +1,112 @@
+<div class="page">
+  <header>
+    <h1>Lojas</h1>
+    <p class="hint">Cada loja tem estoque, caixa, operadores e assinatura próprios. Você entra em todas com o mesmo login.</p>
+  </header>
+
+  <section class="card">
+    <h2>Suas lojas</h2>
+    @if (listError()) { <p class="error" role="alert">{{ listError() }}</p> }
+    <ul class="list">
+      @for (store of storeService.stores(); track store.id) {
+        <li>
+          <div class="main">
+            <strong>{{ store.name }}</strong>
+            <small [class.warn]="!open(store)">{{ planName(store.planId) }} · {{ label(store) }}</small>
+          </div>
+          @if (store.current) {
+            <span class="here">Você está aqui</span>
+          } @else {
+            <button mat-stroked-button type="button" [disabled]="opening()" (click)="switchTo(store)"
+                    [attr.aria-label]="(open(store) ? 'Abrir ' : 'Abrir para assinar ') + store.name">
+              {{ open(store) ? 'Abrir' : 'Abrir para assinar' }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
+  @if (storeService.hasSeveral()) {
+    <section class="card">
+      <h2>Resumo das lojas</h2>
+      <form class="row" (ngSubmit)="loadSummary()">
+        <mat-form-field appearance="outline">
+          <mat-label>De</mat-label>
+          <input matInput type="date" name="startDate" [(ngModel)]="startDate" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Até</mat-label>
+          <input matInput type="date" name="endDate" [(ngModel)]="endDate" />
+        </mat-form-field>
+        <button mat-flat-button color="primary" type="submit" [disabled]="loadingSummary()"><mat-icon>search</mat-icon> Filtrar</button>
+      </form>
+      @if (summaryError()) { <p class="error" role="alert">{{ summaryError() }}</p> }
+      @if (total(); as t) {
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Loja</th>
+                <th scope="col" class="num">Vendas</th>
+                <th scope="col" class="num">Receita líquida</th>
+                <th scope="col" class="num">Ticket médio</th>
+                <th scope="col" class="num">Lucro bruto</th>
+                <th scope="col" class="num">Margem</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr [class.total]="row.id === t.id">
+                  <th scope="row">{{ row.name }}</th>
+                  <td class="num">{{ row.salesCount }}</td>
+                  <td class="num">{{ row.netRevenue | currency: 'BRL' }}</td>
+                  <td class="num">{{ row.averageTicket === null ? '-' : (row.averageTicket | currency: 'BRL') }}</td>
+                  <td class="num" [class.loss]="row.grossProfit < 0">{{ row.grossProfit | currency: 'BRL' }}</td>
+                  <td class="num">{{ row.margin === null ? '-' : (row.margin | number: '1.1-1') + '%' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Até {{ maxDays }} dias por consulta. O lucro bruto ainda não desconta despesas e impostos.
+          Para ver os detalhes de uma loja, abra a loja e vá em Relatórios.</p>
+        @if (withoutCost() > 0) {
+          <p class="hint">{{ withoutCost() | currency: 'BRL' }} em vendas são de produtos sem custo cadastrado, então o lucro está maior que o real.</p>
+        }
+        @if (leftOut()) { <p class="hint">Fora do resumo, por falta de assinatura em dia: {{ leftOut() }}.</p> }
+      }
+    </section>
+  }
+
+  <section class="card">
+    <h2>Adicionar loja</h2>
+    <form class="form" (ngSubmit)="add()">
+      <mat-form-field appearance="outline">
+        <mat-label>Nome da loja</mat-label>
+        <input matInput name="name" [(ngModel)]="name" maxlength="120" required autocomplete="off" placeholder="Ex.: Filial Centro" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Plano</mat-label>
+        <mat-select name="plan" [(ngModel)]="plan">
+          @for (id of plans; track id) { <mat-option [value]="id">{{ planOption(id) }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <div class="wide">
+        <app-cycle-switch [cycle]="cycle" [freeMonths]="freeMonths" label="Cobrança" [disabled]="adding()" (picked)="cycle = $event" />
+        <p class="hint">{{ billingSummary() }}</p>
+      </div>
+      <div class="wide">
+        <mat-slide-toggle name="copyProducts" [(ngModel)]="copyProducts">Copiar os produtos da loja atual</mat-slide-toggle>
+        <p class="hint">Vão nome, código, preço, custo e dados fiscais. O estoque começa zerado e as fotos não são copiadas.</p>
+      </div>
+      @if (addError()) { <p class="error wide" role="alert">{{ addError() }}</p> }
+      <div class="wide actions">
+        <button mat-flat-button color="primary" type="submit" [disabled]="adding()">
+          <mat-icon>add_business</mat-icon> {{ adding() ? 'Criando...' : 'Adicionar loja' }}
+        </button>
+        <p class="hint">Ao adicionar, você aceita os <a routerLink="/termos">Termos de uso</a> também para esta loja.</p>
+      </div>
+    </form>
+  </section>
+</div>

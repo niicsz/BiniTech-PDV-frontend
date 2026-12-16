@@ -104,6 +104,12 @@ export class AuthService {
     );
   }
 
+  switchStore(storeId: string): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.authUrl}/stores/${encodeURIComponent(storeId)}/session`, {})
+      .pipe(tap(res => this.storeAuth(res)));
+  }
+
   checkSession(): Observable<unknown> {
     return this.http.get(`${this.authUrl}/me`);
   }
