@@ -17,16 +17,16 @@ export function firstDayOfMonth(date: Date = new Date()): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
-function money(value: number | undefined): string {
+export function csvMoney(value: number | undefined): string {
   return (value ?? 0).toFixed(2).replace('.', ',');
 }
 
-function text(value: string): string {
+export function csvText(value: string): string {
   const safe = FORMULA_START.test(value) ? `'${value}` : value;
   return /[;"\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-function quantity(row: ProductSalesSummaryDTO): string {
+export function csvQuantity(row: Pick<ProductSalesSummaryDTO, 'quantity' | 'unit'>): string {
   const value = Number(row.quantity) || 0;
   if (row.unit === 'KG') {
     return value.toFixed(3).replace('.', ',');
@@ -36,10 +36,10 @@ function quantity(row: ProductSalesSummaryDTO): string {
 
 export function buildProductOutflowCsv(rows: ProductSalesSummaryDTO[]): string {
   const lines = rows.map(row => [
-    text(row.productDescription || 'Produto sem nome'),
-    quantity(row),
-    money(row.averagePrice),
-    money(row.totalAmount),
+    csvText(row.productDescription || 'Produto sem nome'),
+    csvQuantity(row),
+    csvMoney(row.averagePrice),
+    csvMoney(row.totalAmount),
     row.unit === 'KG' ? 'KG' : 'UN',
   ].join(';'));
   return [CSV_HEADER.join(';'), ...lines].join('\r\n') + '\r\n';

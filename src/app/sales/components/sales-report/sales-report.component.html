@@ -21,9 +21,20 @@
             [attr.aria-selected]="tab === 'products'" (click)="showTab('products')">
       <mat-icon>inventory_2</mat-icon> Saída por produto
     </button>
+    <ng-container *ngIf="canSeeResult">
+      <button type="button" role="tab" class="report-tab" [class.report-tab-active]="tab === 'abc'"
+              [attr.aria-selected]="tab === 'abc'" (click)="showTab('abc')">
+        <mat-icon>leaderboard</mat-icon> Curva ABC
+      </button>
+      <button type="button" role="tab" class="report-tab" [class.report-tab-active]="tab === 'result'"
+              [attr.aria-selected]="tab === 'result'" (click)="showTab('result')">
+        <mat-icon>account_balance</mat-icon> Resultado
+      </button>
+    </ng-container>
   </div>
 
   <app-product-outflow *ngIf="productsTabOpened" [hidden]="tab !== 'products'"></app-product-outflow>
+  <app-sales-result *ngIf="resultView" [hidden]="tab !== resultView" [view]="resultView"></app-sales-result>
 
   <ng-container *ngIf="tab === 'sales'">
   <div class="filters-card">

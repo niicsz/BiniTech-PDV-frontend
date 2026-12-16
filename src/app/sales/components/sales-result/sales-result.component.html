@@ -1,0 +1,125 @@
+<div class="outflow">
+  <div class="filters-card">
+    <form class="period-filter" (ngSubmit)="load()">
+      <mat-form-field appearance="outline" class="date-field">
+        <mat-label>De</mat-label>
+        <input matInput type="date" name="startDate" [(ngModel)]="startDate" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="date-field">
+        <mat-label>Até</mat-label>
+        <input matInput type="date" name="endDate" [(ngModel)]="endDate" />
+      </mat-form-field>
+      <button mat-flat-button color="primary" type="submit" class="filter-btn" [disabled]="loading()">
+        <mat-icon>search</mat-icon> Filtrar
+      </button>
+      <button mat-stroked-button type="button" class="filter-btn" [disabled]="loading() || !hasSales()" (click)="exportCsv()">
+        <mat-icon>download</mat-icon> Exportar CSV
+      </button>
+    </form>
+    <p class="period-hint">Até {{ maxDays }} dias por consulta. A devolução conta no dia da venda. Taxa de entrega não entra.</p>
+    @if (error()) { <p class="period-error" role="alert">{{ error() }}</p> }
+  </div>
+
+  @if (statement(); as s) {
+    @if (s.revenueWithoutCost > 0) {
+      <p class="cost-alert" role="status">
+        <mat-icon>warning</mat-icon>
+        <span>{{ s.revenueWithoutCost | currency: 'BRL' }} em vendas são de produtos sem custo cadastrado, então o lucro está maior que o real.
+          Preencher o custo em Produtos corrige as próximas vendas.</span>
+      </p>
+    }
+
+    @if (view() === 'result') {
+      <section class="table-card">
+        <div class="table-header">
+          <mat-icon>account_balance</mat-icon>
+          <span>Resultado do período</span>
+          <span class="table-count">{{ s.salesCount }} venda(s)</span>
+        </div>
+        <table class="statement">
+          <tbody>
+            @for (line of lines(); track line.label) {
+              <tr [class.total]="line.total" [class.negative]="line.total && line.value < 0">
+                <th scope="row">
+                  {{ line.label }}
+                  @if (line.note) { <small>{{ line.note }}</small> }
+                </th>
+                <td>{{ line.value | currency: 'BRL' }}</td>
+                <td class="percent">{{ line.percent === null ? '' : (line.percent | number: '1.1-1') + '%' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="statement-notes">
+          <p>O resultado vai até o lucro bruto. Aluguel, salários, impostos e taxas de cartão ainda não são registrados aqui, então precisam sair desse valor.</p>
+          @if (s.openCredit > 0) { <p>Destas vendas, {{ s.openCredit | currency: 'BRL' }} ainda estão no fiado, a receber.</p> }
+        </div>
+      </section>
+    } @else {
+      <div class="criterion" role="group" aria-label="Classificar por">
+        <button type="button" [class.active]="criterion() === 'revenue'" [attr.aria-pressed]="criterion() === 'revenue'" (click)="criterion.set('revenue')">Por faturamento</button>
+        <button type="button" [class.active]="criterion() === 'profit'" [attr.aria-pressed]="criterion() === 'profit'" (click)="criterion.set('profit')">Por lucro</button>
+      </div>
+
+      <div class="groups">
+        @for (group of groups(); track group.abcClass) {
+          <article class="group">
+            <span class="badge" [class]="'badge badge-' + group.abcClass">{{ group.abcClass }}</span>
+            <div>
+              <strong>{{ group.products }} {{ group.products === 1 ? 'produto' : 'produtos' }}</strong>
+              <span>{{ group.share | number: '1.1-1' }}% do {{ criterion() === 'revenue' ? 'faturamento' : 'lucro' }}</span>
+              <small>{{ groupHints[group.abcClass] }}</small>
+            </div>
+          </article>
+        }
+      </div>
+
+      <section class="table-card">
+        <div class="table-header">
+          <mat-icon>leaderboard</mat-icon>
+          <span>Curva ABC</span>
+          <span class="table-count">{{ rows().length }} produto(s)</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Classe</th>
+                <th>Produto</th>
+                <th class="text-right">Quantidade</th>
+                <th class="text-right">Faturamento</th>
+                <th class="text-right">Lucro</th>
+                <th class="text-right">Margem</th>
+                <th class="text-right">Participação</th>
+                <th class="text-right">Acumulado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.product.productId; let odd = $odd) {
+                <tr [class.row-stripe]="odd">
+                  <td>{{ row.position }}</td>
+                  <td><span [class]="'badge badge-' + row.abcClass">{{ row.abcClass }}</span></td>
+                  <td>
+                    {{ row.product.description || 'Produto sem nome' }}
+                    @if (row.product.withoutCost) { <small class="no-cost">sem custo</small> }
+                  </td>
+                  <td class="text-right col-number">{{ formatQuantity(row.product.quantity, row.product.unit) }}</td>
+                  <td class="text-right col-number">{{ row.product.revenue | currency: 'BRL' }}</td>
+                  <td class="text-right col-number" [class.loss]="row.product.profit < 0">{{ row.product.profit | currency: 'BRL' }}</td>
+                  <td class="text-right col-number">{{ row.margin === null ? '-' : (row.margin | number: '1.1-1') + '%' }}</td>
+                  <td class="text-right col-number">{{ row.share | number: '1.1-1' }}%</td>
+                  <td class="text-right col-number">{{ row.accumulated | number: '1.1-1' }}%</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="9" class="empty-state">Nenhum produto vendido no período selecionado</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  } @else if (loading()) {
+    <p class="period-hint">Carregando...</p>
+  }
+</div>

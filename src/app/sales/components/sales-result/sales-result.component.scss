@@ -1,0 +1,156 @@
+.cost-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--warning);
+  border-radius: var(--radius);
+  background: var(--warning-bg);
+  color: var(--text);
+  font-size: 13.5px;
+
+  mat-icon {
+    flex-shrink: 0;
+  }
+}
+
+.statement {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: 12px 20px;
+    font-weight: 500;
+    text-align: left;
+    color: var(--text);
+  }
+
+  th small {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  td {
+    padding: 12px 20px;
+    text-align: right;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    color: var(--text);
+  }
+
+  tr {
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .percent {
+    width: 90px;
+    color: var(--text-secondary);
+  }
+
+  .total {
+    background: var(--surface-alt);
+  }
+
+  .total th,
+  .total td {
+    font-weight: 700;
+  }
+
+  .negative td {
+    color: var(--danger);
+  }
+}
+
+.statement-notes {
+  padding: 14px 20px;
+  font-size: 13px;
+  color: var(--text-secondary);
+
+  p {
+    margin: 0 0 6px;
+  }
+}
+
+.criterion {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+
+  button {
+    padding: 10px 16px;
+    border: 0;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .active {
+    background: var(--primary);
+    color: #fff;
+  }
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--text);
+  }
+
+  small {
+    color: var(--text-secondary);
+  }
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface-alt);
+}
+
+.badge-A {
+  background: var(--success-bg);
+}
+
+.badge-B {
+  background: var(--warning-bg);
+}
+
+.no-cost {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--warning-bg);
+  white-space: nowrap;
+}
+
+.loss {
+  color: var(--danger);
+}

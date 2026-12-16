@@ -3,6 +3,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, Subject, tap } from 'rxjs';
 import { SaleDTO, CreateSaleDTO, CreateSaleReturnDTO, ProductSalesSummaryDTO } from '../../shared/models/api.models';
 
+import { SalesResult } from '../../sales/components/sales-result/abc-curve';
+
 @Injectable({ providedIn: 'root' })
 export class SaleService {
 
@@ -43,6 +45,10 @@ export class SaleService {
     return this.http.get<SaleDTO[]>(this.baseUrl, { params }).pipe(
       tap(sales => console.info('[SaleService] Vendas por período carregadas:', sales.length))
     );
+  }
+
+  salesResult(startDate: string, endDate: string): Observable<SalesResult> {
+    return this.http.get<SalesResult>('/api/reports/sales-result', { params: { startDate, endDate } });
   }
 
   productsSummary(startDate: string, endDate: string): Observable<ProductSalesSummaryDTO[]> {

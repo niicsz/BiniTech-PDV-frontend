@@ -43,11 +43,15 @@
 .report-tabs {
   display: flex;
   gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
   border-bottom: 1px solid var(--border);
 }
 
 .report-tab {
   display: inline-flex;
+  flex-shrink: 0;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   padding: 10px 16px;
