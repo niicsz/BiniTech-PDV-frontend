@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bestPromotion, lineAfterPromotion, promotionPrice, runningPromotions, runsAt } from '../src/app/shared/utils/promotions.ts';
+import { bestPromotion, lineAfterPromotion, orderedPromotions, promotionPrice, runningPromotions, runsAt } from '../src/app/shared/utils/promotions.ts';
+import { clockOffset } from '../src/app/shared/utils/server-clock.ts';
+import { searchProducts } from '../src/app/promotions/product-search.ts';
 
 const WEDNESDAY_NOON = new Date('2026-12-16T15:00:00Z');
 
@@ -62,4 +64,44 @@ test('entre duas promoções vale a que dá mais desconto', () => {
   assert.equal(bestPromotion(running, 'p1', 10, 2, 'UN').promotionId, 'a');
   assert.equal(bestPromotion(running, 'p1', 10, 3, 'UN').promotionId, 'b');
   assert.equal(bestPromotion(running, 'p3', 10, 3, 'UN'), null);
+});
+
+test('o cardápio usa as promoções que o servidor mandou, sem olhar o relógio do aparelho', () => {
+  const later = promotion('b', 'PERCENT_OFF', ['p1'], { percent: 10, createdAt: '2026-12-02T03:00:00Z', startsAt: '2099-01-01T03:00:00Z' });
+  const first = promotion('a', 'PERCENT_OFF', ['p1'], { percent: 10 });
+  const sent = [later, first];
+  assert.deepEqual(orderedPromotions(sent).map((p) => p.id), ['a', 'b']);
+  assert.deepEqual(sent.map((p) => p.id), ['b', 'a']);
+  assert.deepEqual(orderedPromotions(undefined), []);
+});
+
+test('a hora do servidor corrige o relógio atrasado ou adiantado do computador', () => {
+  const server = 'Wed, 16 Dec 2026 17:04:32 GMT';
+  const serverMs = Date.parse(server);
+  const late = serverMs - 34_000;
+  assert.equal(clockOffset(server, late, late + 200), 34_400);
+  const ahead = serverMs + 3_600_000;
+  assert.equal(clockOffset(server, ahead, ahead + 200), -3_599_600);
+  assert.equal(clockOffset(null, late, late), null);
+  assert.equal(clockOffset('sem data', late, late), null);
+});
+
+test('com o relógio corrigido a promoção acaba na mesma hora do servidor', () => {
+  const p = promotion('a', 'PERCENT_OFF', ['p1'], { percent: 10, endsAt: '2026-12-16T17:00:00Z' });
+  const pc = Date.parse('2026-12-16T16:30:00Z');
+  const offset = clockOffset('Wed, 16 Dec 2026 17:00:05 GMT', pc, pc + 100);
+  assert.equal(runsAt(p, new Date(pc)), true);
+  assert.equal(runsAt(p, new Date(pc + offset)), false);
+});
+
+test('a busca acha código de um caractere e põe o código exato primeiro', () => {
+  const many = Array.from({ length: 20 }, (_, i) => ({ id: `x${i}`, description: `Item 1${i}`, barcode: `789100000${i}`, active: true }));
+  const products = [...many, { id: 'pao', description: 'Pão francês', barcode: '1', active: true }, { id: 'off', description: '1', barcode: '1', active: false }];
+  const found = searchProducts(products, ' 1 ', [], 8);
+  assert.equal(found[0].id, 'pao');
+  assert.equal(found.length, 8);
+  assert.equal(found.some((p) => p.id === 'off'), false);
+  assert.deepEqual(searchProducts(products, 'PÃO', [], 8).map((p) => p.id), ['pao']);
+  assert.deepEqual(searchProducts(products, 'pão', ['pao'], 8), []);
+  assert.deepEqual(searchProducts(products, '   ', [], 8), []);
 });

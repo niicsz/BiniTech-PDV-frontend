@@ -14,6 +14,8 @@ import { AuthService } from '../auth/services/auth.service';
 import { ProductService } from '../pos/services/product.service';
 import { ProductDTO } from '../shared/models/api.models';
 import { Promotion, PromotionKind, Weekday, describePromotion, runsAt } from '../shared/utils/promotions';
+import { ServerClockService } from '../core/server-clock.service';
+import { searchProducts } from './product-search';
 import { PromotionService, SavePromotionRequest } from './promotion.service';
 
 interface PromotionForm {
@@ -124,6 +126,8 @@ const SEARCH_LIMIT = 8;
                     </li>
                   }
                 </ul>
+              } @else if (search().trim() && products().length > 0) {
+                <p class="hint" role="status">Nenhum produto encontrado com esse nome ou código.</p>
               }
               @if (form.productIds.length > 0) {
                 <ul class="chips" aria-label="Produtos da promoção">
@@ -242,6 +246,7 @@ export class PromotionsComponent implements OnInit {
   private readonly promotionService = inject(PromotionService);
   private readonly productService = inject(ProductService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly clock = inject(ServerClockService);
   readonly canManage = inject(AuthService).canManageTenantUsers();
 
   readonly weekdays = WEEKDAYS;
@@ -257,15 +262,7 @@ export class PromotionsComponent implements OnInit {
 
   private readonly productsById = computed(() => new Map(this.products().map(p => [p.id ?? '', p])));
 
-  readonly matches = computed(() => {
-    const term = this.search().trim().toLowerCase();
-    if (term.length < 2) return [];
-    const chosen = new Set(this.selectedIds());
-    return this.products()
-      .filter(p => p.active !== false && p.id && !chosen.has(p.id))
-      .filter(p => (p.description ?? '').toLowerCase().includes(term) || (p.barcode ?? '').includes(term))
-      .slice(0, SEARCH_LIMIT);
-  });
+  readonly matches = computed(() => searchProducts(this.products(), this.search(), this.selectedIds(), SEARCH_LIMIT));
 
   readonly regularPrice = computed(() => {
     const id = this.selectedIds()[0];
@@ -313,10 +310,11 @@ export class PromotionsComponent implements OnInit {
 
   status(promotion: Promotion): string {
     if (!promotion.active) return 'Desligada';
-    const now = Date.now();
+    const at = this.clock.now();
+    const now = at.getTime();
     if (promotion.endsAt && Date.parse(promotion.endsAt) <= now) return 'Encerrada';
     if (promotion.startsAt && Date.parse(promotion.startsAt) > now) return 'Agendada';
-    return runsAt(promotion, new Date()) ? 'Valendo agora' : 'Fora dos dias marcados';
+    return runsAt(promotion, at) ? 'Valendo agora' : 'Fora dos dias marcados';
   }
 
   onKindChange(): void {
@@ -428,10 +426,14 @@ export class PromotionsComponent implements OnInit {
   }
 
   private load(): void {
+    const suggestedStart = this.form.startsAt;
     this.promotionService.list().subscribe({
       next: list => {
         this.promotions.set(list);
         this.loading.set(false);
+        if (!this.editingId() && this.form.startsAt === suggestedStart) {
+          this.form.startsAt = this.toLocalInput(this.clock.now().toISOString());
+        }
       },
       error: () => {
         this.loading.set(false);
@@ -518,7 +520,7 @@ export class PromotionsComponent implements OnInit {
       percent: 10,
       buyQuantity: 3,
       payQuantity: 2,
-      startsAt: this.toLocalInput(new Date().toISOString()),
+      startsAt: this.toLocalInput(this.clock.now().toISOString()),
       endsAt: '',
       weekdays: [],
       active: true,

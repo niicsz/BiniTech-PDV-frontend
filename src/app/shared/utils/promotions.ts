@@ -110,8 +110,12 @@ function byCreation(a: Promotion, b: Promotion): number {
   return (a.id ?? '').localeCompare(b.id ?? '');
 }
 
+export function orderedPromotions(promotions: Promotion[] | null | undefined): Promotion[] {
+  return [...(promotions ?? [])].sort(byCreation);
+}
+
 export function runningPromotions(promotions: Promotion[] | null | undefined, at: Date): Promotion[] {
-  return (promotions ?? []).filter(p => runsAt(p, at)).sort(byCreation);
+  return orderedPromotions(promotions).filter(p => runsAt(p, at));
 }
 
 export function bestPromotion(

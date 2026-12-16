@@ -9,7 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { DeliveryFulfillment, DeliveryPaymentMethod, DeliveryService, PAYMENT_LABELS, PlacedOrder, PublicProduct, PublicStore, brl, CouponQuote } from './delivery.service';
 import { PREORDER_MAX_QUANTITY, leadTimeLabel, scheduleDays, scheduleLabel, scheduledInstant } from './schedule';
 import { imageSrc } from '../core/image-url';
-import { Promotion, bestPromotion, describePromotion, lineAfterPromotion, offerFor, promotionPrice, runningPromotions } from '../shared/utils/promotions';
+import { Promotion, bestPromotion, describePromotion, lineAfterPromotion, offerFor, orderedPromotions, promotionPrice } from '../shared/utils/promotions';
 
 interface CartLine {
   productId: string;
@@ -529,7 +529,7 @@ export class StorefrontComponent implements OnInit {
     }));
   });
 
-  running = computed(() => runningPromotions(this.store()?.promotions, new Date()));
+  running = computed(() => orderedPromotions(this.store()?.promotions));
 
   cartView = computed(() => {
     const byId = new Map((this.store()?.products ?? []).map((p) => [p.id, p]));
