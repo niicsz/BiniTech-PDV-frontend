@@ -46,7 +46,8 @@ import { MatrixReceiptComponent } from '../../../shared/receipt/matrix-receipt.c
 import { buildSaleReceipt, printMatrix } from '../../../shared/receipt/matrix-receipt';
 import { cleanDocument } from '../../../shared/utils/documento';
 import { PromotionService } from '../../../promotions/promotion.service';
-import { bestPromotion, lineAfterPromotion, runningPromotions } from '../../../shared/utils/promotions';
+import { ServerClockService } from '../../../core/server-clock.service';
+import { Promotion, bestPromotion, lineAfterPromotion, runningPromotions } from '../../../shared/utils/promotions';
 
 type SaleParams = Record<string, string | number | boolean>;
 
@@ -84,6 +85,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   preSale: PreSaleDTO | null = null;
   readonly offlineQueue = inject(OfflineSaleQueueService);
   private readonly promotionService = inject(PromotionService);
+  private readonly clock = inject(ServerClockService);
   offlineSale = false;
   showPreSaleModal = false;
   preSaleNumber: number | null = null;
@@ -309,7 +311,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     });
   }
 
-  private priceLine(item: CartItem, running = runningPromotions(this.promotionService.promotions(), new Date())): void {
+  private priceLine(item: CartItem, running: Promotion[]): void {
     const regular = item.regularPrice ?? item.unitPrice;
     const applied = bestPromotion(running, item.productId, regular, item.quantity, item.unit);
     item.regularPrice = regular;
@@ -694,7 +696,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   }
 
   recalculateTotal(): void {
-    const running = runningPromotions(this.promotionService.promotions(), new Date());
+    const running = runningPromotions(this.promotionService.promotions(), this.clock.now());
     this.cart.forEach(item => this.priceLine(item, running));
     this.total = this.cart.reduce((sum, item) => sum + Math.round(item.subtotal * 100), 0) / 100;
   }
@@ -885,10 +887,26 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       this.cashBar?.requestOpen();
       return;
     }
+    this.recalculateTotal();
     this.initialPaymentMethod = method;
     this.paymentErrorMessage = '';
     this.paymentProcessing = false;
     this.showPaymentModal = true;
+  }
+
+  private refreshRefusedPromotions(): void {
+    if (!this.cart.some(item => item.promotionId)) return;
+    const refusedTotal = this.total;
+    this.promotionService.list().subscribe({
+      next: () => {
+        this.recalculateTotal();
+        if (this.total !== refusedTotal) {
+          const total = this.total.toFixed(2).replace('.', ',');
+          this.paymentErrorMessage = `As promoções mudaram e o total agora é R$ ${total}. Confira o pagamento e confirme de novo.`;
+        }
+      },
+      error: () => console.warn('[PosScreen] Não foi possível recarregar as promoções')
+    });
   }
 
   onPaymentsConfirmed(confirmation: PaymentConfirmation): void {
@@ -955,6 +973,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
         this.paymentProcessing = false;
         const msg = err.error?.message || 'Erro ao finalizar a venda.';
         this.paymentErrorMessage = msg;
+        this.refreshRefusedPromotions();
         this.analytics.track('payment_failed', {
           ...saleParams,
           value: this.total,
@@ -1032,6 +1051,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.paymentProcessing = false;
         this.paymentErrorMessage = err.error?.message || 'Não foi possível gerar o QR do Pix.';
+        this.refreshRefusedPromotions();
       }
     });
   }
