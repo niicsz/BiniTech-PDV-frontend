@@ -69,6 +69,10 @@ export class SaleService {
     );
   }
 
+  markReviewed(id: string): Observable<SaleDTO> {
+    return this.http.post<SaleDTO>(`${this.baseUrl}/${id}/review`, {});
+  }
+
   registerReturn(id: string, request: CreateSaleReturnDTO): Observable<SaleDTO> {
     console.info('[SaleService] Registrando devolução da venda:', id);
     return this.http.post<SaleDTO>(`${this.baseUrl}/${id}/returns`, request).pipe(

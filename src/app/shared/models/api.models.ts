@@ -66,6 +66,10 @@ export interface SaleDTO {
   preSaleId?: string;
   offline?: boolean;
   promotionDiscount?: number;
+  approvedBy?: string;
+  reviewReason?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
 }
 
 export type SaleStatus = 'COMPLETED' | 'PARTIALLY_RETURNED' | 'RETURNED';
@@ -128,6 +132,7 @@ export interface CreateSaleDTO {
   preSaleId?: string;
   clientSaleId?: string;
   offlineAt?: string;
+  approvalId?: string;
 }
 
 export interface CreateSaleItemDTO {

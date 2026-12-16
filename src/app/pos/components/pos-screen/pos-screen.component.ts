@@ -46,6 +46,11 @@ import { MatrixReceiptComponent } from '../../../shared/receipt/matrix-receipt.c
 import { buildSaleReceipt, printMatrix } from '../../../shared/receipt/matrix-receipt';
 import { cleanDocument } from '../../../shared/utils/documento';
 import { PromotionService } from '../../../promotions/promotion.service';
+import { ApprovalAction, ApprovalService } from '../../../approvals/approval.service';
+import { ManagerApprovalService } from '../../../approvals/manager-approval.service';
+import { ManagerPinDialogComponent } from '../../../approvals/manager-pin-dialog.component';
+import { OfflineRemovalsService } from '../../../approvals/offline-removals.service';
+import { CartKeeperService, KeptCart } from '../../services/cart-keeper.service';
 import { ServerClockService } from '../../../core/server-clock.service';
 import { Promotion, bestPromotion, lineAfterPromotion, runningPromotions } from '../../../shared/utils/promotions';
 
@@ -62,7 +67,7 @@ interface PixSaleContext {
 @Component({
   selector: 'app-pos-screen',
   imports: [
-    CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent,
+    CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent, ManagerPinDialogComponent,
     MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
@@ -86,6 +91,13 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   readonly offlineQueue = inject(OfflineSaleQueueService);
   private readonly promotionService = inject(PromotionService);
   private readonly clock = inject(ServerClockService);
+  private readonly approvals = inject(ApprovalService);
+  private readonly offlineRemovals = inject(OfflineRemovalsService);
+  private readonly cartKeeper = inject(CartKeeperService);
+  readonly managerApproval = inject(ManagerApprovalService);
+  private productsLoaded = false;
+  private approvalsLoaded = false;
+  private keptCart: KeptCart | null = null;
   offlineSale = false;
   showPreSaleModal = false;
   preSaleNumber: number | null = null;
@@ -161,6 +173,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.focusBarcode();
     this.loadProducts();
     this.loadPromotions();
+    this.keptCart = this.cartKeeper.restore();
+    this.loadApprovals();
     this.offlineQueue.start();
     this.checkTwoFactor();
     this.loadFiscalProfile();
@@ -304,6 +318,46 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     return `binitech-2fa-banner-dismissed:${this.loggedInUsername}`;
   }
 
+  private loadApprovals(): void {
+    const ready = () => {
+      this.approvalsLoaded = true;
+      this.restoreCart();
+    };
+    this.approvals.load().subscribe({
+      next: ready,
+      error: () => {
+        this.approvals.useLastKnown();
+        ready();
+      }
+    });
+    void this.offlineRemovals.flush();
+  }
+
+  private restoreCart(): void {
+    if (!this.productsLoaded || !this.approvalsLoaded) return;
+    const kept = this.keptCart;
+    this.keptCart = null;
+    if (!kept || !this.managerApproval.removalNeedsApproval()) return;
+    const items: CartItem[] = kept.items.flatMap(item => {
+      const product = this.allProducts.find(p => p.id === item.productId);
+      if (!product) return [];
+      const regularPrice = product.price ?? item.regularPrice ?? item.unitPrice;
+      return [{ ...item, unitPrice: regularPrice, regularPrice, stockQuantity: product.stockQuantity ?? 0 }];
+    });
+    if (items.length === 0) return;
+    const scanned = this.cart;
+    for (const item of scanned) {
+      const line = items.find(i => i.productId === item.productId);
+      if (line) line.quantity = roundQuantity(line.quantity + item.quantity);
+      else items.push(item);
+    }
+    this.cart = items;
+    this.preSale = kept.preSale;
+    this.hasOutOfStockItems = items.some(item => item.quantity > (item.stockQuantity ?? 0));
+    this.recalculateTotal();
+    this.showStatus('Carrinho recuperado. Para tirar itens, o caixa pede o PIN do gerente.', 'info');
+  }
+
   private loadPromotions(): void {
     this.promotionService.list().subscribe({
       next: () => this.recalculateTotal(),
@@ -327,6 +381,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       next: (products) => {
         this.allProducts = products.filter(p => p.active !== false);
         console.info('[PosScreen] Produtos carregados para busca offline:', products.length);
+        this.productsLoaded = true;
+        this.restoreCart();
       },
       error: () => {
         console.warn('[PosScreen] Não foi possível carregar os produtos para busca offline');
@@ -408,6 +464,9 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   }
 
   private handleOverlayKeys(event: KeyboardEvent): boolean {
+    if (this.managerApproval.prompt()) {
+      return true;
+    }
     if (this.cashBar?.dialogOpen || this.pixCharge) {
       return true;
     }
@@ -614,6 +673,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       });
     }
     this.promotionService.refreshIfStale();
+    this.approvals.refreshIfStale();
     if (forceSkipStock) {
       this.hasOutOfStockItems = true;
     }
@@ -671,8 +731,27 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.focusBarcode();
   }
 
-  removeItem(index: number): void {
-    const item = this.cart[index];
+  private describeLine(item: CartItem, quantity = item.quantity): string {
+    const price = lineSubtotal(item.unitPrice, quantity).toFixed(2).replace('.', ',');
+    return `${formatQuantity(quantity, item.unit)} x ${item.description}, R$ ${price}`;
+  }
+
+  private describeCart(): string {
+    const total = this.total.toFixed(2).replace('.', ',');
+    return `Carrinho de R$ ${total}: ${this.cart.map(item => this.describeLine(item)).join('; ')}`;
+  }
+
+  private async removalAllowed(action: ApprovalAction, title: string, description: string): Promise<boolean> {
+    const allowed = await this.managerApproval.confirmRemoval(action, title, description);
+    if (!allowed) this.focusBarcode();
+    return allowed;
+  }
+
+  async removeItem(position: number): Promise<void> {
+    const item = this.cart[position];
+    if (!(await this.removalAllowed('REMOVE_ITEM', 'Retirar item', this.describeLine(item)))) return;
+    const index = this.cart.indexOf(item);
+    if (index < 0) return;
     this.cart.splice(index, 1);
     if (this.selectedCartIndex === index) {
       this.selectedCartIndex = -1;
@@ -687,7 +766,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   removeSelectedItem(): void {
     if (this.selectedCartIndex >= 0 && this.selectedCartIndex < this.cart.length) {
-      this.removeItem(this.selectedCartIndex);
+      void this.removeItem(this.selectedCartIndex);
     }
   }
 
@@ -699,11 +778,21 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     const running = runningPromotions(this.promotionService.promotions(), this.clock.now());
     this.cart.forEach(item => this.priceLine(item, running));
     this.total = this.cart.reduce((sum, item) => sum + Math.round(item.subtotal * 100), 0) / 100;
+    this.keepCart();
   }
 
-  cancelSale(): void {
+  private keepCart(): void {
+    if (this.managerApproval.removalNeedsApproval()) {
+      this.cartKeeper.keep({ items: this.cart, preSale: this.preSale });
+    }
+  }
+
+  async cancelSale(): Promise<void> {
     if (this.cart.length > 0 && !window.confirm('Limpar o carrinho e cancelar esta venda?')) {
       this.focusBarcode();
+      return;
+    }
+    if (this.cart.length > 0 && !(await this.removalAllowed('CLEAR_CART', 'Cancelar a venda', this.describeCart()))) {
       return;
     }
     if (this.cart.length > 0) {
@@ -745,7 +834,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
           this.preSaleError = problem;
           return;
         }
-        this.applyPreSale(preSale);
+        void this.applyPreSale(preSale);
       },
       error: (err) => {
         this.preSaleLoading = false;
@@ -756,7 +845,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     });
   }
 
-  private applyPreSale(preSale: PreSaleDTO): void {
+  private async applyPreSale(preSale: PreSaleDTO): Promise<void> {
     const missing = preSale.items.filter(item => !this.allProducts.some(p => p.id === item.productId));
     if (missing.length > 0) {
       this.preSaleError = `Produto inativo ou excluído na comanda: ${missing.map(m => m.description).join(', ')}.`;
@@ -774,6 +863,10 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       }
     }
     if (this.cart.length > 0 && !window.confirm(`Trocar o carrinho atual pelos itens da comanda #${preSale.number}?`)) {
+      return;
+    }
+    if (this.cart.length > 0 && !this.preSale
+      && !(await this.removalAllowed('CLEAR_CART', 'Trocar o carrinho', this.describeCart()))) {
       return;
     }
     const lines: CartItem[] = preSale.items.map(item => {
@@ -824,6 +917,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.selectedCartIndex = -1;
     this.total = 0;
     this.hasOutOfStockItems = false;
+    this.cartKeeper.forget();
     this.focusBarcode();
   }
 
@@ -844,7 +938,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.focusQuantity();
   }
 
-  confirmQuantity(): void {
+  async confirmQuantity(): Promise<void> {
     const quantity = parseQuantity(this.newQuantityText, this.quantityModalUnit);
     if (quantity === null) {
       this.quantityError = isWeighed(this.quantityModalUnit)
@@ -863,6 +957,10 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       return;
     }
     const item = this.cart[this.selectedCartIndex];
+    if (quantity < item.quantity) {
+      const removed = roundQuantity(item.quantity - quantity);
+      if (!(await this.removalAllowed('REMOVE_ITEM', 'Diminuir quantidade', this.describeLine(item, removed)))) return;
+    }
     item.quantity = quantity;
     this.recalculateTotal();
     this.showQuantityModal = false;
@@ -928,6 +1026,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       ...(confirmation.discount > 0 ? { discount: confirmation.discount } : {}),
       ...(confirmation.surcharge > 0 ? { surcharge: confirmation.surcharge } : {}),
       ...(this.preSale ? { preSaleId: this.preSale.id } : {}),
+      ...(confirmation.approvalId ? { approvalId: confirmation.approvalId } : {}),
       clientSaleId: this.offlineQueue.newClientSaleId()
     };
 
@@ -974,6 +1073,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
         const msg = err.error?.message || 'Erro ao finalizar a venda.';
         this.paymentErrorMessage = msg;
         this.refreshRefusedPromotions();
+        this.approvals.refresh();
         this.analytics.track('payment_failed', {
           ...saleParams,
           value: this.total,
@@ -1047,6 +1147,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
         this.pixContext = { params: { ...saleParams, pix_integrated: true }, productIds: soldProductIds };
         this.showPaymentModal = false;
         this.pixCharge = charge;
+        this.cartKeeper.forget();
       },
       error: (err) => {
         this.paymentProcessing = false;
@@ -1069,6 +1170,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.pixCharge = null;
     this.pixContext = null;
     if (reason === 'retry') {
+      this.keepCart();
       this.initialPaymentMethod = null;
       this.paymentErrorMessage = '';
       this.showPaymentModal = true;

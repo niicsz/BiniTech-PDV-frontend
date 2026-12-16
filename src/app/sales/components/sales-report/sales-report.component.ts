@@ -59,6 +59,8 @@ export class SalesReportComponent implements OnInit {
   private readonly authService = inject(AuthService);
   fiscalEnabled = false;
   selectedSale: SaleDTO | null = null;
+  reviewing = false;
+  reviewError = '';
   receiptLines: string[] = [];
   nfce: NfceDocument | null = null;
   nfceLoading = false;
@@ -423,8 +425,33 @@ export class SalesReportComponent implements OnInit {
     return !this.nfce || this.nfce.status === 'AWAITING_REQUEST' || this.nfce.status === 'REJECTED';
   }
 
+  get canReview(): boolean {
+    return !!this.selectedSale?.reviewReason
+      && !this.selectedSale.reviewedAt
+      && this.authService.canManageTenantUsers();
+  }
+
+  markReviewed(): void {
+    const id = this.selectedSale?.id;
+    if (!id) return;
+    this.reviewing = true;
+    this.reviewError = '';
+    this.saleService.markReviewed(id).subscribe({
+      next: (updated) => {
+        this.reviewing = false;
+        this.sales = this.sales.map(s => (s.id === updated.id ? updated : s));
+        if (this.selectedSale?.id === updated.id) this.selectedSale = updated;
+      },
+      error: (err) => {
+        this.reviewing = false;
+        this.reviewError = err.error?.message || 'Não foi possível marcar a venda como conferida.';
+      },
+    });
+  }
+
   openReceipt(sale: SaleDTO): void {
     this.selectedSale = sale;
+    this.reviewError = '';
     this.receiptLines = this.saleReceipt(sale);
     this.returnMode = false;
     this.returnMessage = '';

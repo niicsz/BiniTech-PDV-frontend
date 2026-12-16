@@ -53,6 +53,9 @@ jobs:
       - name: Test promotions
         run: npm run test:promocoes
 
+      - name: Test manager approval
+        run: npm run test:liberacao
+
   docker:
     name: Docker Build
     runs-on: ubuntu-latest
