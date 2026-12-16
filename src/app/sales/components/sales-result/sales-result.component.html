@@ -22,11 +22,11 @@
 
   @if (statement(); as s) {
     @if (s.revenueWithoutCost > 0) {
-      <p class="cost-alert" role="status">
+      <output class="cost-alert">
         <mat-icon>warning</mat-icon>
         <span>{{ s.revenueWithoutCost | currency: 'BRL' }} em vendas são de produtos sem custo cadastrado, então o lucro está maior que o real.
           Preencher o custo em Produtos corrige as próximas vendas.</span>
-      </p>
+      </output>
     }
 
     @if (view() === 'result') {
@@ -56,10 +56,10 @@
         </div>
       </section>
     } @else {
-      <div class="criterion" role="group" aria-label="Classificar por">
+      <fieldset class="criterion" aria-label="Classificar por">
         <button type="button" [class.active]="criterion() === 'revenue'" [attr.aria-pressed]="criterion() === 'revenue'" (click)="criterion.set('revenue')">Por faturamento</button>
         <button type="button" [class.active]="criterion() === 'profit'" [attr.aria-pressed]="criterion() === 'profit'" (click)="criterion.set('profit')">Por lucro</button>
-      </div>
+      </fieldset>
 
       <div class="groups">
         @for (group of groups(); track group.abcClass) {

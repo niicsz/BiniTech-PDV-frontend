@@ -143,6 +143,10 @@
   gap: 16px;
 }
 
+.summary-cards-short {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .summary-card {
   background: var(--surface);
   border: 1px solid var(--border);

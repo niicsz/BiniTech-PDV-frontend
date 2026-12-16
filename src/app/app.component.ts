@@ -1,4 +1,4 @@
-import { Component, inject, NgZone, OnInit, PLATFORM_ID } from '@angular/core';
+import { Component, inject, NgZone, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -27,6 +27,7 @@ import { BillingService } from './billing.service';
 @Component({
   selector: 'app-root',
   standalone: true,
+  host: { '(document:click)': 'onDocumentClick($event)', '(document:keydown.escape)': 'onEscape()' },
   imports: [
     CommonModule, RouterOutlet, RouterLink, RouterLinkActive,
     MatToolbarModule, MatButtonModule, MatIconModule, MatTooltipModule, MatChipsModule,
@@ -44,99 +45,114 @@ import { BillingService } from './billing.service';
             <span class="logo-text">BiniTech <span class="logo-accent">PDV</span></span>
           </div>
 
-          <div class="nav-divider"></div>
+          <button type="button" class="menu-toggle" aria-controls="menu-principal" [attr.aria-expanded]="menuOpen()"
+                  [attr.aria-label]="menuOpen() ? 'Fechar menu' : 'Abrir menu'" (click)="menuOpen.set(!menuOpen())"
+                  [matBadge]="!menuOpen() && deliveryFeature.newOrders() > 0 ? deliveryFeature.newOrders() : null"
+                  matBadgeColor="warn" matBadgeSize="small">
+            <mat-icon aria-hidden="true">{{ menuOpen() ? 'close' : 'menu' }}</mat-icon>
+          </button>
 
-          <nav class="nav-links">
-            <a routerLink="/pdv" routerLinkActive="active-link" class="nav-item">
-              <mat-icon>storefront</mat-icon>
-              <span>Frente de Caixa</span>
-            </a>
-            <a routerLink="/comandas" routerLinkActive="active-link" class="nav-item">
-              <mat-icon>confirmation_number</mat-icon>
-              <span>Comandas</span>
-            </a>
-            <a routerLink="/products" routerLinkActive="active-link" class="nav-item">
-              <mat-icon>inventory_2</mat-icon>
-              <span>Produtos</span>
-            </a>
-            <a routerLink="/sales-report" routerLinkActive="active-link" class="nav-item">
-              <mat-icon>bar_chart</mat-icon>
-              <span>Relatórios</span>
-            </a>
-            <a routerLink="/debtors" routerLinkActive="active-link" class="nav-item debtors-nav"
-               [matBadge]="debtorsCount > 0 ? debtorsCount : null"
-               matBadgeColor="warn" matBadgeSize="small" matBadgeOverlap="false">
-              <mat-icon>account_balance_wallet</mat-icon>
-              <span>Devedores</span>
-            </a>
-            @if (authService.canManageTenantUsers()) {
-              <a routerLink="/users" routerLinkActive="active-link" class="nav-item">
-                <mat-icon>manage_accounts</mat-icon>
-                <span>Usuários</span>
+          <div class="header-menu" id="menu-principal" [class.open]="menuOpen()">
+            <div class="nav-divider"></div>
+
+            <nav class="nav-links" aria-label="Menu principal">
+              <a routerLink="/pdv" routerLinkActive="active-link" class="nav-item">
+                <mat-icon>storefront</mat-icon>
+                <span>Frente de Caixa</span>
               </a>
-            }
-            @if (deliveryFeature.featureAvailable() && !authService.isSuperAdmin()) {
-              <a routerLink="/delivery" routerLinkActive="active-link" class="nav-item"
-                 [matBadge]="deliveryFeature.newOrders() > 0 ? deliveryFeature.newOrders() : null"
+              <a routerLink="/comandas" routerLinkActive="active-link" class="nav-item">
+                <mat-icon>confirmation_number</mat-icon>
+                <span>Comandas</span>
+              </a>
+              <a routerLink="/products" routerLinkActive="active-link" class="nav-item">
+                <mat-icon>inventory_2</mat-icon>
+                <span>Produtos</span>
+              </a>
+              <a routerLink="/sales-report" routerLinkActive="active-link" class="nav-item">
+                <mat-icon>bar_chart</mat-icon>
+                <span>Relatórios</span>
+              </a>
+              <a routerLink="/debtors" routerLinkActive="active-link" class="nav-item debtors-nav"
+                 [matBadge]="debtorsCount > 0 ? debtorsCount : null"
                  matBadgeColor="warn" matBadgeSize="small" matBadgeOverlap="false">
-                <mat-icon>delivery_dining</mat-icon>
-                <span>Delivery</span>
+                <mat-icon>account_balance_wallet</mat-icon>
+                <span>Devedores</span>
               </a>
-            }
-            @if (authService.canManageTenantUsers() && fiscalFeature.enabled()) {
-              <a routerLink="/fiscal" routerLinkActive="active-link" class="nav-item">
-                <mat-icon>receipt_long</mat-icon>
-                <span>Nota Fiscal</span>
-              </a>
-            }
-            @if (!authService.isSuperAdmin()) {
-              <a routerLink="/billing" routerLinkActive="active-link" class="nav-item">
-                <mat-icon>credit_card</mat-icon>
-                <span>Assinatura</span>
-              </a>
-            }
-            @if (authService.isSuperAdmin()) {
-              <a routerLink="/admin" class="nav-item nav-item-admin">
-                <mat-icon>admin_panel_settings</mat-icon>
-                <span>Admin</span>
-              </a>
-            }
-          </nav>
+              @if (authService.canManageTenantUsers()) {
+                <a routerLink="/users" routerLinkActive="active-link" class="nav-item">
+                  <mat-icon>manage_accounts</mat-icon>
+                  <span>Usuários</span>
+                </a>
+              }
+              @if (deliveryFeature.featureAvailable() && !authService.isSuperAdmin()) {
+                <a routerLink="/delivery" routerLinkActive="active-link" class="nav-item"
+                   [matBadge]="deliveryFeature.newOrders() > 0 ? deliveryFeature.newOrders() : null"
+                   matBadgeColor="warn" matBadgeSize="small" matBadgeOverlap="false">
+                  <mat-icon>delivery_dining</mat-icon>
+                  <span>Delivery</span>
+                </a>
+              }
+              @if (authService.canManageTenantUsers() && fiscalFeature.enabled()) {
+                <a routerLink="/fiscal" routerLinkActive="active-link" class="nav-item">
+                  <mat-icon>receipt_long</mat-icon>
+                  <span>Nota Fiscal</span>
+                </a>
+              }
+              @if (!authService.isSuperAdmin()) {
+                <a routerLink="/billing" routerLinkActive="active-link" class="nav-item">
+                  <mat-icon>credit_card</mat-icon>
+                  <span>Assinatura</span>
+                </a>
+              }
+              @if (authService.isSuperAdmin()) {
+                <a routerLink="/admin" class="nav-item nav-item-admin">
+                  <mat-icon>admin_panel_settings</mat-icon>
+                  <span>Admin</span>
+                </a>
+              }
+            </nav>
 
-          <span class="spacer"></span>
+            <span class="spacer"></span>
 
-          <div class="toolbar-actions">
-            <button mat-icon-button matTooltip="Alternar Tema" (click)="themeService.toggleTheme()" class="action-btn">
-              <mat-icon>{{ themeService.isDarkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
-            </button>
-            @if (!authService.isSuperAdmin()) {
-              <button mat-icon-button matTooltip="Alterar senha" routerLink="/change-password" class="action-btn">
-                <mat-icon>vpn_key</mat-icon>
+            <div class="toolbar-actions">
+              <button mat-icon-button matTooltip="Alternar Tema" aria-label="Alternar tema" (click)="themeService.toggleTheme()" class="action-btn">
+                <mat-icon>{{ themeService.isDarkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+                <span class="action-label">{{ themeService.isDarkMode() ? 'Tema claro' : 'Tema escuro' }}</span>
               </button>
-            }
-            <button mat-icon-button matTooltip="Verificação em duas etapas" routerLink="/security" class="action-btn">
-              <mat-icon>shield</mat-icon>
-            </button>
-            <button mat-icon-button matTooltip="Configurações" (click)="showSettings = true" class="action-btn">
-              <mat-icon>settings</mat-icon>
-            </button>
+              @if (!authService.isSuperAdmin()) {
+                <button mat-icon-button matTooltip="Alterar senha" aria-label="Alterar senha" routerLink="/change-password" class="action-btn">
+                  <mat-icon>vpn_key</mat-icon>
+                  <span class="action-label">Alterar senha</span>
+                </button>
+              }
+              <button mat-icon-button matTooltip="Verificação em duas etapas" aria-label="Verificação em duas etapas" routerLink="/security" class="action-btn">
+                <mat-icon>shield</mat-icon>
+                <span class="action-label">Verificação em duas etapas</span>
+              </button>
+              <button mat-icon-button matTooltip="Configurações" aria-label="Configurações" (click)="showSettings = true" class="action-btn">
+                <mat-icon>settings</mat-icon>
+                <span class="action-label">Configurações</span>
+              </button>
 
-            <div class="user-chip">
-              <div class="user-avatar-wrapper">
-                <mat-icon class="user-avatar">person</mat-icon>
+              <div class="user-chip">
+                <div class="user-avatar-wrapper">
+                  <mat-icon class="user-avatar">person</mat-icon>
+                </div>
+                <div class="user-details">
+                  <span class="user-name">{{ authService.getUsername() }}</span>
+                  <span class="user-role">{{ authService.getRole() }}</span>
+                </div>
               </div>
-              <div class="user-details">
-                <span class="user-name">{{ authService.getUsername() }}</span>
-                <span class="user-role">{{ authService.getRole() }}</span>
-              </div>
+
+              <button mat-icon-button matTooltip="Sair" aria-label="Sair" (click)="onLogout()" class="logout-btn">
+                <mat-icon>logout</mat-icon>
+                <span class="action-label">Sair</span>
+              </button>
             </div>
-
-            <button mat-icon-button matTooltip="Sair" (click)="onLogout()" class="logout-btn">
-              <mat-icon>logout</mat-icon>
-            </button>
           </div>
         </div>
       </header>
+      @if (menuOpen()) { <div class="menu-backdrop"></div> }
     }
 
     <main [class.app-main]="authService.isLoggedIn() && !isPublicRoute()">
@@ -221,6 +237,15 @@ import { BillingService } from './billing.service';
     .logo-accent {
       font-weight: 800;
       color: var(--primary-light);
+    }
+
+    .header-menu {
+      display: contents;
+    }
+    .menu-toggle,
+    .action-label,
+    .menu-backdrop {
+      display: none;
     }
 
     .nav-divider {
@@ -468,10 +493,47 @@ import { BillingService } from './billing.service';
     }
     @media (max-width: 700px) {
       .header-inner {
-        flex-wrap: wrap;
-        height: auto;
-        padding: 6px 10px 0;
-        row-gap: 2px;
+        height: 52px;
+        padding: 0 10px;
+      }
+      .menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        color: var(--header-text);
+        cursor: pointer;
+      }
+      .menu-toggle:focus-visible {
+        outline: 2px solid var(--primary-light);
+      }
+      .menu-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 99;
+        background: rgba(0, 0, 0, 0.5);
+      }
+      .header-menu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        max-height: calc(100vh - 52px);
+        max-height: calc(100dvh - 52px);
+        padding: 8px 10px 14px;
+        overflow-y: auto;
+        background: var(--header-bg);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+      }
+      .header-menu.open {
+        display: flex;
       }
       .nav-divider,
       .spacer,
@@ -482,25 +544,35 @@ import { BillingService } from './billing.service';
         flex: 1;
         min-width: 0;
       }
+      .nav-links,
       .toolbar-actions {
-        gap: 0;
-      }
-      .nav-links {
-        order: 3;
-        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
         height: auto;
-        justify-content: space-between;
         gap: 2px;
-        padding: 2px 0 6px;
-        overflow-x: auto;
-        scrollbar-width: none;
       }
-      .nav-links::-webkit-scrollbar {
-        display: none;
+      .toolbar-actions {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
       }
-      .nav-item {
-        flex-shrink: 0;
-        padding: 8px 9px;
+      .nav-item,
+      .action-btn,
+      .logout-btn {
+        --mat-icon-button-container-shape: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+        width: 100%;
+        height: 46px;
+        padding: 0 12px;
+        font-size: 15px;
+        color: rgba(255, 255, 255, 0.85) !important;
+      }
+      .nav-item span,
+      .action-label {
+        display: inline;
       }
       .nav-item mat-icon {
         font-size: 22px;
@@ -582,6 +654,18 @@ export class AppComponent implements OnInit {
 
   showSettings = false;
   debtorsCount = 0;
+  readonly menuOpen = signal(false);
+
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target;
+    if (this.menuOpen() && !(target instanceof Element && target.closest('.menu-toggle'))) this.menuOpen.set(false);
+  }
+
+  onEscape(): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    document.querySelector<HTMLElement>('.menu-toggle')?.focus();
+  }
 
   ngOnInit(): void {
     this.seoService.init();

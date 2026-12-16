@@ -63,7 +63,7 @@
     </div>
   </div>
 
-  <div class="summary-cards">
+  <div class="summary-cards" [class.summary-cards-short]="!canSeeResult">
     <div class="summary-card">
       <div class="card-icon-wrapper card-icon-default">
         <mat-icon>receipt_long</mat-icon>
@@ -85,7 +85,7 @@
       </div>
     </div>
 
-    <div class="summary-card">
+    <div class="summary-card" *ngIf="canSeeResult">
       <div class="card-icon-wrapper card-icon-warning">
         <mat-icon>shopping_cart</mat-icon>
       </div>
@@ -95,7 +95,7 @@
       </div>
     </div>
 
-    <div class="summary-card" [ngClass]="totalProfit >= 0 ? 'card-profit' : 'card-loss'">
+    <div class="summary-card" *ngIf="canSeeResult" [ngClass]="totalProfit >= 0 ? 'card-profit' : 'card-loss'">
       <div class="card-icon-wrapper" [ngClass]="totalProfit >= 0 ? 'card-icon-success' : 'card-icon-danger'">
         <mat-icon>{{ totalProfit >= 0 ? 'trending_up' : 'trending_down' }}</mat-icon>
       </div>
@@ -161,8 +161,8 @@
             <th class="text-center">Itens</th>
             <th>Pagamento</th>
             <th class="text-right">Total Venda</th>
-            <th class="text-right">Custo</th>
-            <th class="text-right">Lucro</th>
+            <th class="text-right" *ngIf="canSeeResult">Custo</th>
+            <th class="text-right" *ngIf="canSeeResult">Lucro</th>
             <th class="text-right">Pago</th>
             <th class="text-right">Troco</th>
             <th class="text-center">Nota</th>
@@ -198,8 +198,8 @@
               R$ {{ netAmount(sale) | number:'1.2-2' }}
               <s class="returned-note" *ngIf="(sale.returnedAmount || 0) > 0">R$ {{ sale.totalAmount | number:'1.2-2' }}</s>
             </td>
-            <td class="text-right col-cost">R$ {{ (sale.totalCost || 0) - (sale.returnedCost || 0) | number:'1.2-2' }}</td>
-            <td class="text-right col-profit" [ngClass]="getSaleProfit(sale) >= 0 ? 'text-success' : 'text-danger'">
+            <td class="text-right col-cost" *ngIf="canSeeResult">R$ {{ (sale.totalCost || 0) - (sale.returnedCost || 0) | number:'1.2-2' }}</td>
+            <td class="text-right col-profit" *ngIf="canSeeResult" [ngClass]="getSaleProfit(sale) >= 0 ? 'text-success' : 'text-danger'">
               R$ {{ getSaleProfit(sale) | number:'1.2-2' }}
             </td>
             <td class="text-right">R$ {{ sale.totalPaid | number:'1.2-2' }}</td>
@@ -214,7 +214,7 @@
             </td>
           </tr>
           <tr *ngIf="sales.length === 0">
-            <td colspan="11" class="empty-state">
+            <td [attr.colspan]="canSeeResult ? 11 : 9" class="empty-state">
               <mat-icon class="empty-icon">search_off</mat-icon>
               <p>Nenhuma venda encontrada para o período selecionado</p>
             </td>
