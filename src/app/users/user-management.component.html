@@ -7,6 +7,9 @@
         <p>Gerencie os acessos da sua empresa</p>
       </div>
     </div>
+    <a mat-stroked-button class="btn-approvals" routerLink="/liberacoes">
+      <mat-icon>admin_panel_settings</mat-icon> Liberações do caixa
+    </a>
     <button mat-flat-button color="primary" class="btn-new-user" (click)="showCreateForm.set(true)" [disabled]="showCreateForm()">
       <mat-icon>person_add</mat-icon> Adicionar usuário
     </button>

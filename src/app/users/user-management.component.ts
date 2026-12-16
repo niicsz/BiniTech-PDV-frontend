@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Component, Inject, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -70,7 +71,7 @@ export class ConfirmUserStatusDialogComponent {
   selector: 'app-user-management',
   standalone: true,
   imports: [
-    CommonModule,
+    CommonModule, RouterLink,
     FormsModule,
     MatButtonModule,
     MatDialogModule,

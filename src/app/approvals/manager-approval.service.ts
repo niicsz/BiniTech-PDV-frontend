@@ -1,0 +1,67 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { AuthService } from '../auth/services/auth.service';
+import { exceedsLimit } from '../shared/utils/approval';
+import { OfflineSaleQueueService } from '../pos/services/offline-sale-queue.service';
+import { Approval, ApprovalAction, ApprovalService } from './approval.service';
+import { OfflineRemovalsService } from './offline-removals.service';
+
+export type ApprovalAnswer =
+  | { status: 'approved'; approval: Approval }
+  | { status: 'cancelled' }
+  | { status: 'offline' };
+
+export interface ApprovalPrompt {
+  action: ApprovalAction;
+  title: string;
+  description: string;
+  total?: number;
+  discount?: number;
+  answer: (answer: ApprovalAnswer) => void;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ManagerApprovalService {
+  private readonly auth = inject(AuthService);
+  private readonly approvals = inject(ApprovalService);
+  private readonly queue = inject(OfflineSaleQueueService);
+  private readonly removals = inject(OfflineRemovalsService);
+
+  readonly prompt = signal<ApprovalPrompt | null>(null);
+
+  discountNeedsApproval(total: number, discount: number): boolean {
+    return this.applies() && exceedsLimit(total, discount, this.approvals.settings().discountLimitPercent);
+  }
+
+  removalNeedsApproval(): boolean {
+    return this.applies() && this.approvals.settings().guardRemoval;
+  }
+
+  askDiscount(total: number, discount: number, description: string): Promise<ApprovalAnswer> {
+    return this.ask({ action: 'DISCOUNT', title: 'Liberar desconto', description, total, discount });
+  }
+
+  async confirmRemoval(action: ApprovalAction, title: string, description: string): Promise<boolean> {
+    if (!this.removalNeedsApproval()) return true;
+    const answer = await this.ask({ action, title, description });
+    if (answer.status === 'offline') this.removals.add(action, description);
+    return answer.status !== 'cancelled';
+  }
+
+  private applies(): boolean {
+    return this.approvals.settings().enabled && !this.auth.canManageTenantUsers();
+  }
+
+  private ask(request: Omit<ApprovalPrompt, 'answer'>): Promise<ApprovalAnswer> {
+    if (!navigator.onLine || !this.queue.online()) return Promise.resolve({ status: 'offline' });
+    this.prompt()?.answer({ status: 'cancelled' });
+    return new Promise(resolve =>
+      this.prompt.set({
+        ...request,
+        answer: answer => {
+          this.prompt.set(null);
+          resolve(answer);
+        }
+      })
+    );
+  }
+}

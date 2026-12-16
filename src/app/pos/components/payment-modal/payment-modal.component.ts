@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ViewChild, ElementRef, AfterViewInit, OnInit, HostListener } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ViewChild, ElementRef, AfterViewInit, OnInit, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -14,6 +14,9 @@ function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
+import { ApprovalService } from '../../../approvals/approval.service';
+import { ManagerApprovalService } from '../../../approvals/manager-approval.service';
+
 export interface PaymentConfirmation {
   payments: PaymentDTO[];
   discount: number;
@@ -21,6 +24,14 @@ export interface PaymentConfirmation {
   customerName?: string;
   customerPhone?: string;
   customerCpf?: string;
+  approvalId?: string;
+}
+
+interface DiscountApproval {
+  id: string;
+  total: number;
+  discount: number;
+  managerName: string;
 }
 
 @Component({
@@ -66,6 +77,7 @@ export interface PaymentConfirmation {
               {{ discount > 0 || surcharge > 0 ? 'Alterar desconto / acréscimo' : 'Desconto / acréscimo' }}
               <kbd>F6</kbd>
             </button>
+            <p class="approved-by" *ngIf="approval && discount > 0">Desconto liberado por {{ approval.managerName }}</p>
             <div class="adjustment-form" *ngIf="adjustmentOpen">
               <div class="segmented" role="group" aria-label="Tipo de ajuste">
                 <button type="button" [class.active]="adjustmentType === 'discount'" (click)="adjustmentType = 'discount'">Desconto</button>
@@ -312,6 +324,12 @@ export interface PaymentConfirmation {
       font-size: 28px;
       font-family: var(--font-mono);
       letter-spacing: -0.5px;
+    }
+    .approved-by {
+      margin: 6px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--success);
     }
     .payments-list {
       margin-bottom: 20px;
@@ -653,6 +671,9 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
   adjustmentMode: 'value' | 'percent' = 'value';
   adjustmentValue: number | null = null;
   adjustmentError = '';
+  approval: DiscountApproval | null = null;
+  private readonly managerApproval = inject(ManagerApprovalService);
+  private readonly approvalSettings = inject(ApprovalService).settings;
 
   constructor(private saleService: SaleService) {}
 
@@ -676,7 +697,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
 
   @HostListener('window:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'F6') {
+    if (event.key === 'F6' && !this.managerApproval.prompt()) {
       event.preventDefault();
       this.openAdjustment();
     }
@@ -699,7 +720,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
     }, 50);
   }
 
-  applyAdjustment(): void {
+  async applyAdjustment(): Promise<void> {
     const raw = Number(this.adjustmentValue ?? 0);
     if (!Number.isFinite(raw) || raw < 0) {
       this.adjustmentError = 'Informe um valor válido.';
@@ -715,18 +736,42 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
       return;
     }
     if (this.adjustmentType === 'discount') {
+      if (!(await this.discountAllowed(amount))) return;
       this.discount = amount;
       this.surcharge = 0;
     } else {
       this.surcharge = amount;
       this.discount = 0;
+      this.approval = null;
     }
     this.adjustmentError = '';
     this.adjustmentOpen = false;
     this.refreshSelectedAmount();
   }
 
+  private async discountAllowed(amount: number): Promise<boolean> {
+    const total = this.total;
+    if (!this.managerApproval.discountNeedsApproval(total, amount)) {
+      this.approval = null;
+      return true;
+    }
+    if (this.approval && this.approval.total === total && amount <= this.approval.discount) return true;
+    this.approval = null;
+    const answer = await this.managerApproval.askDiscount(total, amount, 'O desconto passa do limite do caixa.');
+    if (answer.status === 'approved') {
+      const { id, managerName } = answer.approval;
+      this.approval = { id, total, discount: amount, managerName: managerName ?? 'gerente' };
+      return true;
+    }
+    const limit = this.approvalSettings().discountLimitPercent;
+    this.adjustmentError = answer.status === 'offline'
+      ? `Sem internet não dá para conferir o PIN do gerente. Sem liberação, o desconto vai até ${limit}%.`
+      : `Desconto não liberado. Sem o gerente, ele vai até ${limit}%.`;
+    return false;
+  }
+
   clearAdjustment(): void {
+    this.approval = null;
     this.discount = 0;
     this.surcharge = 0;
     this.adjustmentValue = null;
@@ -912,15 +957,20 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
     return Math.max(0, round2(this.getTotalPaid() - this.finalTotal()));
   }
 
-  confirmAll(): void {
+  async confirmAll(): Promise<void> {
     if (this.payments.length === 0 || this.getRemaining() > 0.001) return;
     if (this.customerCpf && !this.isCpfValid()) return;
+    if (this.discount > 0 && !(await this.discountAllowed(this.discount))) {
+      this.adjustmentOpen = true;
+      return;
+    }
     const cpfDigits = cleanDocument(this.customerCpf);
     const hasCrediario = this.payments.some(p => p.method === 'CREDIARIO');
     const confirmation: PaymentConfirmation = {
       payments: [...this.payments],
       discount: this.discount,
       surcharge: this.surcharge,
+      ...(this.approval ? { approvalId: this.approval.id } : {}),
       ...(hasCrediario && this.customerName.trim() ? { customerName: this.customerName.trim() } : {}),
       ...(hasCrediario && this.customerPhone.trim() ? { customerPhone: this.customerPhone.trim() } : {}),
       ...(cpfDigits ? { customerCpf: cpfDigits } : {})

@@ -209,6 +209,13 @@ export const routes: Routes = [
     canActivate: [adminGuard]
   },
   {
+    path: 'liberacoes',
+    title: 'Liberações do caixa | BiniTech PDV',
+    data: seo({ title: 'Liberações do caixa | BiniTech PDV', noindex: true }),
+    loadComponent: () => import('./approvals/approvals.component').then(m => m.ApprovalsComponent),
+    canActivate: [adminGuard]
+  },
+  {
     path: 'pix',
     title: 'Pix integrado | BiniTech PDV',
     data: seo({ title: 'Pix integrado | BiniTech PDV', noindex: true }),

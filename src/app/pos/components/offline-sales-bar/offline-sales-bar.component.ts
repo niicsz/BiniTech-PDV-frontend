@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { ManagerApprovalService } from '../../../approvals/manager-approval.service';
 import { OfflineSaleQueueService } from '../../services/offline-sale-queue.service';
 
 function savedLabel(waiting: number): string {
@@ -83,6 +84,7 @@ function savedLabel(waiting: number): string {
 })
 export class OfflineSalesBarComponent {
   readonly queue = inject(OfflineSaleQueueService);
+  private readonly managerApproval = inject(ManagerApprovalService);
   @Output() readonly closed = new EventEmitter<void>();
   open = false;
 
@@ -108,8 +110,12 @@ export class OfflineSalesBarComponent {
     this.closed.emit();
   }
 
-  discard(clientSaleId: string): void {
+  async discard(clientSaleId: string): Promise<void> {
     if (!confirm('Descartar esta venda? Ela não vai entrar no sistema nem no caixa.')) return;
+    const sale = this.queue.sales().find(s => s.clientSaleId === clientSaleId);
+    const total = (sale?.total ?? 0).toFixed(2).replace('.', ',');
+    const description = `Venda feita sem internet de R$ ${total}, recusada pelo sistema`;
+    if (!(await this.managerApproval.confirmRemoval('CLEAR_CART', 'Descartar venda', description))) return;
     this.queue.discard(clientSaleId);
     if (this.queue.sales().length === 0) this.close();
   }

@@ -164,6 +164,7 @@
               <span class="status-badge" *ngIf="statusLabel(sale)"
                     [class.status-returned]="sale.status === 'RETURNED'">{{ statusLabel(sale) }}</span>
               <span class="status-badge status-offline" *ngIf="sale.offline" title="Feita sem internet e enviada depois, sem NFC-e">Sem internet</span>
+              <span class="status-badge status-review" *ngIf="sale.reviewReason && !sale.reviewedAt" [title]="sale.reviewReason">A conferir</span>
             </td>
             <td class="col-date">{{ formatTimestamp(sale.timestamp) }}</td>
             <td class="col-products">
@@ -219,6 +220,16 @@
     <div class="receipt-dialog-header">
       <h3>Venda #{{ selectedSale.id?.substring(0, 8) }}</h3>
       <button mat-icon-button (click)="closeReceipt()" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <div class="review-note" *ngIf="selectedSale.reviewReason || selectedSale.approvedBy">
+      <p *ngIf="selectedSale.approvedBy">Desconto liberado por {{ selectedSale.approvedBy }}.</p>
+      <p *ngIf="selectedSale.reviewReason">{{ selectedSale.reviewReason }}</p>
+      <p *ngIf="selectedSale.reviewedAt">Conferida por {{ selectedSale.reviewedBy }} em {{ selectedSale.reviewedAt | date:'dd/MM/yyyy HH:mm' }}.</p>
+      <button mat-stroked-button *ngIf="canReview" [disabled]="reviewing" (click)="markReviewed()">
+        <mat-icon>done_all</mat-icon> Marcar como conferida
+      </button>
+      <p class="review-error" *ngIf="reviewError" role="alert">{{ reviewError }}</p>
     </div>
 
     <app-matrix-receipt [lines]="receiptLines"></app-matrix-receipt>

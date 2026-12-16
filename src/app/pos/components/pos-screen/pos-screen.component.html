@@ -216,6 +216,8 @@
   (cancel)="closePaymentModal()">
 </app-payment-modal>
 
+<app-manager-pin-dialog *ngIf="managerApproval.prompt() as prompt" [prompt]="prompt"></app-manager-pin-dialog>
+
 <app-pix-charge-modal
   *ngIf="pixCharge"
   [charge]="pixCharge"
