@@ -755,7 +755,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
       this.approval = null;
       return true;
     }
-    if (this.approval && this.approval.total === total && amount <= this.approval.discount) return true;
+    if (this.approval?.total === total && amount <= this.approval.discount) return true;
     this.approval = null;
     const answer = await this.managerApproval.askDiscount(total, amount, 'O desconto passa do limite do caixa.');
     if (answer.status === 'approved') {
