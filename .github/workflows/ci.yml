@@ -53,6 +53,9 @@ jobs:
       - name: Test promotions
         run: npm run test:promocoes
 
+      - name: Test ABC curve
+        run: npm run test:curva-abc
+
       - name: Test manager approval
         run: npm run test:liberacao
 

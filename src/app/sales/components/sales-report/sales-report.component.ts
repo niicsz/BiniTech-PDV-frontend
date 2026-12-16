@@ -19,6 +19,7 @@ import { FiscalFeatureService } from '../../../fiscal/fiscal-feature.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { MatrixReceiptComponent } from '../../../shared/receipt/matrix-receipt.component';
 import { ProductOutflowComponent } from '../product-outflow/product-outflow.component';
+import { SalesResultComponent, SalesResultView } from '../sales-result/sales-result.component';
 import { ProductUnit, formatQuantity, isWeighed, roundQuantity } from '../../../shared/utils/quantity';
 import { buildReturnReceipt, buildSaleReceipt, netSubtotal, printMatrix } from '../../../shared/receipt/matrix-receipt';
 import {
@@ -42,12 +43,14 @@ interface ProductRanking {
   unit: ProductUnit;
 }
 
+type ReportTab = 'sales' | 'products' | SalesResultView;
+
 @Component({
   selector: 'app-sales-report',
   imports: [
     CommonModule, FormsModule, RouterLink,
     MatCardModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatChipsModule, MatrixReceiptComponent, ProductOutflowComponent
+    MatFormFieldModule, MatInputModule, MatChipsModule, MatrixReceiptComponent, SalesResultComponent, ProductOutflowComponent
   ],
   templateUrl: './sales-report.component.html',
   styleUrls: ['./sales-report.component.scss']
@@ -86,8 +89,10 @@ export class SalesReportComponent implements OnInit {
   fiscalReturns: Record<string, FiscalReturnDocument> = {};
   fiscalReturnBusy: string | null = null;
 
-  tab: 'sales' | 'products' = 'sales';
+  tab: ReportTab = 'sales';
   productsTabOpened = false;
+  resultView: SalesResultView | null = null;
+  readonly canSeeResult = this.authService.canManageTenantUsers();
   sales: SaleDTO[] = [];
   filterMode: 'today' | 'period' = 'today';
   startDate = '';
@@ -106,9 +111,10 @@ export class SalesReportComponent implements OnInit {
     this.loadToday();
   }
 
-  showTab(tab: 'sales' | 'products'): void {
+  showTab(tab: ReportTab): void {
     this.tab = tab;
     if (tab === 'products') this.productsTabOpened = true;
+    if (tab === 'abc' || tab === 'result') this.resultView = tab;
   }
 
   loadToday(): void {
