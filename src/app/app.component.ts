@@ -23,6 +23,7 @@ import { SeoService } from './core/seo.service';
 import { AnalyticsService } from './core/analytics.service';
 import { localIsoDate } from './core/local-date';
 import { BillingService } from './billing.service';
+import { StoreService } from './stores/store.service';
 
 @Component({
   selector: 'app-root',
@@ -42,7 +43,12 @@ import { BillingService } from './billing.service';
             <div class="logo-wrapper">
               <mat-icon class="logo-icon">point_of_sale</mat-icon>
             </div>
-            <span class="logo-text">BiniTech <span class="logo-accent">PDV</span></span>
+            <span class="brand-text">
+              <span class="logo-text">BiniTech <span class="logo-accent">PDV</span></span>
+              @if (storeService.hasSeveral() && storeService.current(); as store) {
+                <span class="store-name" [title]="store.name">{{ store.name }}</span>
+              }
+            </span>
           </div>
 
           <button type="button" class="menu-toggle" aria-controls="menu-principal" [attr.aria-expanded]="menuOpen()"
@@ -119,6 +125,12 @@ import { BillingService } from './billing.service';
                 <mat-icon>{{ themeService.isDarkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
                 <span class="action-label">{{ themeService.isDarkMode() ? 'Tema claro' : 'Tema escuro' }}</span>
               </button>
+              @if (authService.canManageTenantUsers()) {
+                <button mat-icon-button matTooltip="Lojas" aria-label="Lojas" routerLink="/lojas" class="action-btn">
+                  <mat-icon>add_business</mat-icon>
+                  <span class="action-label">Lojas</span>
+                </button>
+              }
               @if (!authService.isSuperAdmin()) {
                 <button mat-icon-button matTooltip="Alterar senha" aria-label="Alterar senha" routerLink="/change-password" class="action-btn">
                   <mat-icon>vpn_key</mat-icon>
@@ -139,7 +151,7 @@ import { BillingService } from './billing.service';
                   <mat-icon class="user-avatar">person</mat-icon>
                 </div>
                 <div class="user-details">
-                  <span class="user-name">{{ authService.getUsername() }}</span>
+                  <span class="user-name" [title]="authService.getUsername()">{{ authService.getUsername() }}</span>
                   <span class="user-role">{{ authService.getRole() }}</span>
                 </div>
               </div>
@@ -196,7 +208,7 @@ import { BillingService } from './billing.service';
       align-items: center;
       height: 56px;
       padding: 0 20px;
-      max-width: 1600px;
+      max-width: 1840px;
       margin: 0 auto;
     }
 
@@ -234,6 +246,20 @@ import { BillingService } from './billing.service';
       white-space: nowrap;
       letter-spacing: -0.4px;
     }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .store-name {
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.75);
+    }
     .logo-accent {
       font-weight: 800;
       color: var(--primary-light);
@@ -260,7 +286,10 @@ import { BillingService } from './billing.service';
       display: flex;
       align-items: center;
       gap: 4px;
+      min-width: 0;
       height: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
     .nav-item {
       position: relative;
@@ -324,6 +353,7 @@ import { BillingService } from './billing.service';
     .toolbar-actions {
       display: flex;
       align-items: center;
+      flex-shrink: 0;
       gap: 2px;
     }
     .action-btn {
@@ -370,6 +400,10 @@ import { BillingService } from './billing.service';
       line-height: 1.15;
     }
     .user-name {
+      max-width: 130px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-size: 12.5px;
       font-weight: 600;
       color: rgba(255, 255, 255, 0.92);
@@ -399,7 +433,7 @@ import { BillingService } from './billing.service';
       width: 100%;
     }
 
-    @media (max-width: 1366px) {
+    @media (max-width: 1800px) {
       .header-inner {
         padding: 0 16px;
       }
@@ -424,14 +458,28 @@ import { BillingService } from './billing.service';
       .user-name {
         font-size: 12px;
       }
-      .app-main {
-        padding: 16px;
+    }
+
+    @media (max-width: 1600px) {
+      .user-details {
+        display: none;
+      }
+      .user-chip {
+        padding: 4px;
+        margin: 0 2px;
       }
     }
 
-    @media (max-width: 1280px) {
+    @media (max-width: 1480px) {
+      .nav-divider {
+        width: 0;
+        margin: 0 8px;
+      }
+      .nav-links {
+        gap: 1px;
+      }
       .nav-item {
-        padding: 6px 8px;
+        padding: 6px 7px;
         font-size: 12px;
         gap: 4px;
       }
@@ -440,29 +488,37 @@ import { BillingService } from './billing.service';
         height: 17px;
         width: 17px;
       }
-      .nav-divider {
-        margin: 0 10px;
-      }
       .logo-text {
         font-size: 15px;
       }
-      .user-details {
+      .action-btn,
+      .logout-btn {
+        --mat-icon-button-state-layer-size: 36px;
+        width: 36px;
+        height: 36px;
+        padding: 6px;
+      }
+    }
+
+    @media (max-width: 1366px) {
+      .app-main {
+        padding: 16px;
+      }
+    }
+
+    @media (max-width: 1330px) {
+      .nav-item mat-icon {
         display: none;
       }
-      .user-chip {
-        padding: 4px;
-        margin: 0 2px;
-      }
+    }
+
+    @media (max-width: 1280px) {
       .app-main {
         padding: 12px;
       }
     }
 
-    @media (max-width: 1024px) {
-      .header-inner {
-        padding: 0 12px;
-        height: 48px;
-      }
+    @media (max-width: 1150px) {
       .nav-item {
         padding: 5px 7px;
         font-size: 11.5px;
@@ -471,13 +527,17 @@ import { BillingService } from './billing.service';
         display: none;
       }
       .nav-item mat-icon {
+        display: inline-block;
         font-size: 20px;
         height: 20px;
         width: 20px;
       }
-      .nav-divider {
-        margin: 0 8px;
-        height: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .header-inner {
+        padding: 0 12px;
+        height: 48px;
       }
       .logo-wrapper {
         width: 30px;
@@ -491,6 +551,19 @@ import { BillingService } from './billing.service';
         padding: 10px;
       }
     }
+
+    @media (min-width: 701px) and (max-width: 860px) {
+      .logo-text {
+        display: none;
+      }
+      .store-name {
+        max-width: 80px;
+      }
+      .nav-item {
+        padding: 5px 4px;
+      }
+    }
+
     @media (max-width: 700px) {
       .header-inner {
         height: 52px;
@@ -544,12 +617,16 @@ import { BillingService } from './billing.service';
         flex: 1;
         min-width: 0;
       }
+      .store-name {
+        max-width: 100%;
+      }
       .nav-links,
       .toolbar-actions {
         flex-direction: column;
         align-items: stretch;
         height: auto;
         gap: 2px;
+        overflow: visible;
       }
       .toolbar-actions {
         margin-top: 8px;
@@ -648,6 +725,7 @@ export class AppComponent implements OnInit {
   private analytics = inject(AnalyticsService);
   readonly fiscalFeature = inject(FiscalFeatureService);
   readonly deliveryFeature = inject(DeliveryFeatureService);
+  readonly storeService = inject(StoreService);
   private readonly pixFeature = inject(PixFeatureService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly zone = inject(NgZone);
@@ -685,6 +763,9 @@ export class AppComponent implements OnInit {
     });
     this.loadFiscalFeature();
     this.watchSession();
+    window.addEventListener('storage', event => {
+      if (event.key === 'tenantId' && event.oldValue && event.newValue) window.location.reload();
+    });
   }
 
   private watchSession(): void {
@@ -756,6 +837,7 @@ export class AppComponent implements OnInit {
     if (!this.authService.isLoggedIn() || this.authService.isSuperAdmin() || this.isPublicRoute()) return;
     this.fiscalFeature.ensureLoaded().subscribe();
     this.deliveryFeature.ensureLoaded().subscribe();
+    if (this.authService.canManageTenantUsers()) this.storeService.ensureLoaded().subscribe({ error: () => {} });
   }
 
   showNfceQuestion(): boolean {
@@ -767,7 +849,7 @@ export class AppComponent implements OnInit {
   }
 
   private loadDebtorsCount(): void {
-    if (!this.authService.isLoggedIn()) return;
+    if (!this.authService.isLoggedIn() || this.isPublicRoute()) return;
     this.saleService.listDebtors().subscribe({
       next: (debtors) => {
         this.debtorsCount = debtors.length;
@@ -799,7 +881,7 @@ export class AppComponent implements OnInit {
     const url = this.router.url.split('?')[0];
     return url === '/login' || url === '/' || url.startsWith('/signup')
       || url === '/forgot-password' || url === '/reset-password'
-      || url === '/termos' || url === '/privacidade' || url === '/sobre-nos' || url === '/admin'
+      || url === '/termos' || url === '/privacidade' || url === '/sobre-nos' || url === '/admin' || url === '/escolher-loja'
       || this.isStorefront();
   }
 
@@ -819,6 +901,7 @@ export class AppComponent implements OnInit {
     this.fiscalFeature.reset();
     this.deliveryFeature.reset();
     this.pixFeature.reset();
+    this.storeService.reset();
     this.authService.logout();
   }
 }

@@ -6,6 +6,7 @@ import { AuthService } from '../services/auth.service';
 import { AuthResponse } from '../../shared/models/api.models';
 import { SessionRefreshCoordinator } from './session-refresh';
 
+const STORE_PAGES = ['/lojas', '/escolher-loja'];
 const sessionRefresh = new SessionRefreshCoordinator<AuthResponse>();
 
 export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<any>, next: HttpHandlerFn) => {
@@ -44,7 +45,7 @@ export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<any>, next: 
           })
         );
       }
-      if (error.status === 402) {
+      if (error.status === 402 && !STORE_PAGES.includes(router.url.split('?')[0])) {
         console.warn('[AuthInterceptor] Recebido 402 (pagamento pendente), redirecionando para /billing');
         router.navigate(['/billing']);
         return throwError(() => error);

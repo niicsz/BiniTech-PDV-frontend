@@ -209,6 +209,20 @@ export const routes: Routes = [
     canActivate: [adminGuard]
   },
   {
+    path: 'lojas',
+    title: 'Lojas | BiniTech PDV',
+    data: seo({ title: 'Lojas | BiniTech PDV', noindex: true }),
+    loadComponent: () => import('./stores/stores.component').then(m => m.StoresComponent),
+    canActivate: [adminGuard]
+  },
+  {
+    path: 'escolher-loja',
+    title: 'Escolher loja | BiniTech PDV',
+    data: seo({ title: 'Escolher loja | BiniTech PDV', noindex: true }),
+    loadComponent: () => import('./stores/store-chooser.component').then(m => m.StoreChooserComponent),
+    canActivate: [authGuard]
+  },
+  {
     path: 'liberacoes',
     title: 'Liberações do caixa | BiniTech PDV',
     data: seo({ title: 'Liberações do caixa | BiniTech PDV', noindex: true }),
