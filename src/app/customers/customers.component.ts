@@ -12,6 +12,7 @@ import { Subject, catchError, debounceTime, of, startWith, switchMap } from 'rxj
 import { AuthService } from '../auth/services/auth.service';
 import { formatDocument } from '../shared/utils/documento';
 import { CustomerFormComponent } from './customer-form.component';
+import { receiptMessage } from './customer-rules';
 import { CreditReceipt, CustomerAccount, CustomerService, CustomerSummary, customerErrorMessage } from './customer.service';
 import { ReceiveCreditComponent } from './receive-credit.component';
 
@@ -187,8 +188,7 @@ export class CustomersComponent implements OnInit {
 
   onReceived(receipt: CreditReceipt): void {
     this.receiving.set(false);
-    const value = receipt.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    this.snackBar.open(`${value} recebidos.`, 'OK', { duration: 3500 });
+    this.snackBar.open(receiptMessage(receipt), 'OK', { duration: 4500 });
     const id = this.account()?.id;
     if (id) this.load(id);
   }

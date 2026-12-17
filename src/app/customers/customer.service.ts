@@ -28,6 +28,7 @@ export interface CustomerDraft {
 export interface CreditReceipt {
   amount: number;
   salesCount: number;
+  remaining?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -54,9 +55,9 @@ export class CustomerService {
     return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(id)}`);
   }
 
-  receive(saleIds: string[], method: PaymentMethodEnum): Observable<CreditReceipt> {
+  receive(saleIds: string[], method: PaymentMethodEnum, requestId: string, amount?: number): Observable<CreditReceipt> {
     return this.http
-      .post<CreditReceipt>('/api/sales/credit-payments', { saleIds, method })
+      .post<CreditReceipt>('/api/sales/credit-payments', { saleIds, method, requestId, ...(amount === undefined ? {} : { amount }) })
       .pipe(tap(() => this.sales.debtsChanged.next()));
   }
 }

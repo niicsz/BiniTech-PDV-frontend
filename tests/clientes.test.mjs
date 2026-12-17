@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  creditApprovalCovers, debtorGroups, formatPhoneInput, isCompletePhone, openCreditOf, selectedTotal, toOpenCreditSale,
+  amountProblem, creditApprovalCovers, debtorGroups, formatPhoneInput, isCompletePhone, openCreditOf, parseAmount, receiptMessage,
+  selectedTotal, toOpenCreditSale,
 } from '../src/app/customers/customer-rules.ts';
 
 const NOW = Date.parse('2026-12-16T15:00:00Z');
@@ -45,4 +46,31 @@ test('a liberação do fiado vale até o valor aprovado e só para aquele client
   assert.equal(creditApprovalCovers(approval, 60.01, 'Maria'), false);
   assert.equal(creditApprovalCovers(approval, 10, 'João'), false);
   assert.equal(creditApprovalCovers(null, 10, 'Maria'), false);
+});
+
+test('lê o valor recebido do jeito que o caixa digita', () => {
+  assert.deepEqual(['20', '20,5', '20,50', 'R$ 1.234,56', '1234.5', '1.234', ' 7,1 ', '0,01'].map(parseAmount), [
+    20, 20.5, 20.5, 1234.56, 1234.5, 1234, 7.1, 0.01,
+  ]);
+  assert.deepEqual(['', 'abc', '20,555', '1,2,3', '-5'].map(parseAmount), [null, null, null, null, null]);
+});
+
+test('só aceita valor entre um centavo e o que o cliente deve', () => {
+  assert.equal(amountProblem(30, 50), '');
+  assert.equal(amountProblem(50, 50), '');
+  assert.match(amountProblem(null, 50), /válido/);
+  assert.match(amountProblem(0, 50), /maior que zero/);
+  assert.match(amountProblem(50.01, 50), /passa do que o cliente deve, que é R\$\s50,00/);
+});
+
+test('avisa quanto ainda falta depois de receber parte', () => {
+  assert.match(receiptMessage({ amount: 20, remaining: 30 }), /^R\$\s20,00 recebidos\. Ainda deve R\$\s30,00\.$/);
+  assert.match(receiptMessage({ amount: 50, remaining: 0 }), /^R\$\s50,00 recebidos\.$/);
+  assert.match(receiptMessage({ amount: 50 }), /^R\$\s50,00 recebidos\.$/);
+});
+
+test('mostra quanto da venda o cliente já pagou', () => {
+  const partial = sale('a', { creditPayments: [{ amount: 10.1 }, { amount: 5.2 }] });
+  assert.equal(toOpenCreditSale(partial).paid, 15.3);
+  assert.equal(toOpenCreditSale(sale('b')).paid, 0);
 });

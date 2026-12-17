@@ -53,6 +53,7 @@ import { OfflineRemovalsService } from '../../../approvals/offline-removals.serv
 import { CustomerPickerComponent } from '../../../customers/customer-picker.component';
 import { ReceiveCreditComponent } from '../../../customers/receive-credit.component';
 import { CreditReceipt, CustomerAccount, CustomerService } from '../../../customers/customer.service';
+import { receiptMessage } from '../../../customers/customer-rules';
 import { CartKeeperService, KeptCart } from '../../services/cart-keeper.service';
 import { ServerClockService } from '../../../core/server-clock.service';
 import { Promotion, bestPromotion, lineAfterPromotion, runningPromotions } from '../../../shared/utils/promotions';
@@ -960,7 +961,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   onCreditReceived(receipt: CreditReceipt): void {
     this.closeReceiveCredit();
-    this.showStatus(`Fiado recebido: R$ ${receipt.amount.toFixed(2).replace('.', ',')}.`, 'success');
+    this.showStatus(`Fiado: ${receiptMessage(receipt)}`, 'success');
     this.cashBar?.refresh();
     const id = this.customer?.id;
     if (!id) return;

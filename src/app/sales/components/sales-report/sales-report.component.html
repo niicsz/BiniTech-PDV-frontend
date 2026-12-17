@@ -233,10 +233,10 @@
       <button mat-icon-button (click)="closeReceipt()" aria-label="Fechar"><mat-icon>close</mat-icon></button>
     </div>
 
-    <div class="review-note" *ngIf="selectedSale.reviewReason || selectedSale.approvedBy || selectedSale.creditApprovedBy || selectedSale.creditPayment">
+    <div class="review-note" *ngIf="selectedSale.reviewReason || selectedSale.approvedBy || selectedSale.creditApprovedBy || selectedSale.creditPayments?.length">
       <p *ngIf="selectedSale.approvedBy">Desconto liberado por {{ selectedSale.approvedBy }}.</p>
       <p *ngIf="selectedSale.creditApprovedBy">Fiado liberado por {{ selectedSale.creditApprovedBy }}.</p>
-      <p *ngIf="selectedSale.creditPayment as received">
+      <p *ngFor="let received of selectedSale.creditPayments ?? []">
         Fiado recebido: {{ received.amount | currency: 'BRL' }}<ng-container *ngIf="received.method"> em {{ getPaymentLabel(received.method) }}</ng-container><ng-container *ngIf="received.receivedByName">, por {{ received.receivedByName }}</ng-container><ng-container *ngIf="received.receivedAt">, em {{ received.receivedAt | date: 'dd/MM/yyyy HH:mm' }}</ng-container>.
       </p>
       <p *ngIf="selectedSale.reviewReason">{{ selectedSale.reviewReason }}</p>

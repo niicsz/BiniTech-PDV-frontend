@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { SaleService } from '../../../pos/services/sale.service';
 import { SaleDTO } from '../../../shared/models/api.models';
-import { DebtorGroup, OpenCreditSale, cents, debtorGroups, openCreditOf, phoneDigits, toOpenCreditSale } from '../../../customers/customer-rules';
+import { DebtorGroup, OpenCreditSale, cents, debtorGroups, openCreditOf, phoneDigits, receiptMessage, toOpenCreditSale } from '../../../customers/customer-rules';
 import { CreditReceipt } from '../../../customers/customer.service';
 import { ReceiveCreditComponent } from '../../../customers/receive-credit.component';
 
@@ -470,7 +470,7 @@ export class DebtorsListComponent implements OnInit {
 
   onReceived(receipt: CreditReceipt): void {
     this.receiving = null;
-    this.receiptNote = `${receipt.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} recebidos.`;
+    this.receiptNote = receiptMessage(receipt);
     setTimeout(() => (this.receiptNote = ''), 4000);
     this.loadDebtors();
   }
