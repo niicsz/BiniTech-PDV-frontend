@@ -50,6 +50,9 @@ import { ApprovalAction, ApprovalService } from '../../../approvals/approval.ser
 import { ManagerApprovalService } from '../../../approvals/manager-approval.service';
 import { ManagerPinDialogComponent } from '../../../approvals/manager-pin-dialog.component';
 import { OfflineRemovalsService } from '../../../approvals/offline-removals.service';
+import { CustomerPickerComponent } from '../../../customers/customer-picker.component';
+import { ReceiveCreditComponent } from '../../../customers/receive-credit.component';
+import { CreditReceipt, CustomerAccount, CustomerService } from '../../../customers/customer.service';
 import { CartKeeperService, KeptCart } from '../../services/cart-keeper.service';
 import { ServerClockService } from '../../../core/server-clock.service';
 import { Promotion, bestPromotion, lineAfterPromotion, runningPromotions } from '../../../shared/utils/promotions';
@@ -68,6 +71,7 @@ interface PixSaleContext {
   selector: 'app-pos-screen',
   imports: [
     CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent, ManagerPinDialogComponent,
+    CustomerPickerComponent, ReceiveCreditComponent,
     MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
@@ -86,6 +90,11 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   private readonly pixService = inject(PixService);
   readonly pixFeature = inject(PixFeatureService);
   private readonly preSaleService = inject(PreSaleService);
+
+  private readonly customerService = inject(CustomerService);
+  customer: CustomerAccount | null = null;
+  showCustomerPicker = false;
+  receivingCredit = false;
 
   preSale: PreSaleDTO | null = null;
   readonly offlineQueue = inject(OfflineSaleQueueService);
@@ -400,6 +409,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   handleKeyboard(event: KeyboardEvent): void {
+    if (event.key === 'F1') event.preventDefault();
     if (this.handleOverlayKeys(event)) {
       return;
     }
@@ -423,6 +433,9 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     }
 
     switch (event.key) {
+      case 'F1':
+        this.openCustomerPicker();
+        break;
       case 'F2':
         event.preventDefault();
         this.openQuantityModal();
@@ -467,7 +480,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     if (this.managerApproval.prompt()) {
       return true;
     }
-    if (this.cashBar?.dialogOpen || this.pixCharge) {
+    if (this.cashBar?.dialogOpen || this.pixCharge || this.showCustomerPicker || this.receivingCredit) {
       return true;
     }
     if (this.showOutOfStockModal) {
@@ -911,7 +924,56 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.clearCart();
   }
 
+  openCustomerPicker(): void {
+    this.showCustomerPicker = true;
+  }
+
+  closeCustomerPicker(): void {
+    this.showCustomerPicker = false;
+    this.focusBarcode();
+  }
+
+  identifyCustomer(customer: CustomerAccount): void {
+    this.customer = customer;
+    this.analytics.track('customer_identified', { has_open_credit: customer.openCredit > 0 });
+    this.closeCustomerPicker();
+  }
+
+  removeCustomer(): void {
+    this.customer = null;
+    this.focusBarcode();
+  }
+
+  startReceivingCredit(): void {
+    if (!this.cashSession) {
+      this.showStatus('Abra o caixa para receber o fiado.', 'info');
+      this.cashBar?.requestOpen();
+      return;
+    }
+    this.receivingCredit = true;
+  }
+
+  closeReceiveCredit(): void {
+    this.receivingCredit = false;
+    this.focusBarcode();
+  }
+
+  onCreditReceived(receipt: CreditReceipt): void {
+    this.closeReceiveCredit();
+    this.showStatus(`Fiado recebido: R$ ${receipt.amount.toFixed(2).replace('.', ',')}.`, 'success');
+    this.cashBar?.refresh();
+    const id = this.customer?.id;
+    if (!id) return;
+    this.customerService.get(id).subscribe({
+      next: account => {
+        if (this.customer?.id === id) this.customer = account;
+      },
+      error: () => (this.customer = null)
+    });
+  }
+
   clearCart(): void {
+    this.customer = null;
     this.preSale = null;
     this.cart = [];
     this.selectedCartIndex = -1;
@@ -1027,6 +1089,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       ...(confirmation.surcharge > 0 ? { surcharge: confirmation.surcharge } : {}),
       ...(this.preSale ? { preSaleId: this.preSale.id } : {}),
       ...(confirmation.approvalId ? { approvalId: confirmation.approvalId } : {}),
+      ...(confirmation.creditApprovalId ? { creditApprovalId: confirmation.creditApprovalId } : {}),
+      ...(confirmation.customerId ? { customerId: confirmation.customerId } : {}),
       clientSaleId: this.offlineQueue.newClientSaleId()
     };
 
@@ -1271,7 +1335,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   focusBarcode(): void {
     setTimeout(() => {
-      if (this.showQuantityModal) {
+      if (this.showQuantityModal || this.showCustomerPicker || this.receivingCredit) {
         return;
       }
       this.barcodeInput?.nativeElement?.focus();

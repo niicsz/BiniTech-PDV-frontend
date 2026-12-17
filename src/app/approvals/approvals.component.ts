@@ -14,6 +14,7 @@ import { Approval, ApprovalAction, ApprovalRules, ApprovalService } from './appr
 
 const ACTION_LABELS: Record<ApprovalAction, string> = {
   DISCOUNT: 'Desconto',
+  CREDIT: 'Fiado',
   REMOVE_ITEM: 'Item retirado',
   CLEAR_CART: 'Carrinho ou venda descartada',
 };
@@ -35,7 +36,7 @@ function dateInput(date: Date): string {
       <header class="page-header">
         <div>
           <h1>Liberações do caixa</h1>
-          <p class="hint">O operador passa do limite de desconto ou cancela item só com o PIN de um gerente.</p>
+          <p class="hint">O operador passa do limite de desconto, vende no fiado ou cancela item só com o PIN de um gerente.</p>
         </div>
         <a mat-stroked-button routerLink="/users"><mat-icon>manage_accounts</mat-icon> Usuários</a>
       </header>
@@ -69,13 +70,16 @@ function dateInput(date: Date): string {
             <input matInput type="number" min="0" max="100" step="1" name="limit" [(ngModel)]="rules.discountLimitPercent" [disabled]="!rules.enabled" />
             <mat-hint>0 pede o PIN em qualquer desconto</mat-hint>
           </mat-form-field>
+          <mat-slide-toggle name="guardCredit" [(ngModel)]="rules.guardCredit" [disabled]="!rules.enabled">
+            Pedir o PIN para vender no fiado
+          </mat-slide-toggle>
           <mat-slide-toggle name="guardRemoval" [(ngModel)]="rules.guardRemoval" [disabled]="!rules.enabled">
             Pedir o PIN para retirar item, diminuir quantidade ou limpar o carrinho
           </mat-slide-toggle>
           <mat-slide-toggle name="reviewOffline" [(ngModel)]="rules.reviewOffline" [disabled]="!rules.enabled">
             Marcar toda venda feita sem internet para eu conferir
           </mat-slide-toggle>
-          <p class="hint">Venda sem internet com desconto acima do limite fica sempre para conferir. Administrador no caixa não precisa de PIN.</p>
+          <p class="hint">Sem internet não dá para conferir o PIN: o operador fica sem vender no fiado, e a venda com desconto acima do limite fica para conferir. Administrador no caixa não precisa de PIN.</p>
           @if (rulesError()) { <p class="error" role="alert">{{ rulesError() }}</p> }
           <div><button mat-flat-button color="primary" type="submit" [disabled]="saving()"><mat-icon>save</mat-icon> Salvar regras</button></div>
         </form>
@@ -111,6 +115,8 @@ function dateInput(date: Date): string {
                   <strong>{{ label(item) }}</strong>
                   @if (item.action === 'DISCOUNT') {
                     <span>{{ item.discount | currency: 'BRL' }} de {{ item.total | currency: 'BRL' }}{{ item.saleId ? ' · venda #' + item.saleId.slice(0, 8) : ' · não virou venda' }}</span>
+                  } @else if (item.action === 'CREDIT') {
+                    <span>{{ item.total | currency: 'BRL' }} para {{ item.customerName }}{{ item.saleId ? ' · venda #' + item.saleId.slice(0, 8) : ' · não virou venda' }}</span>
                   } @else {
                     <span>{{ item.description }}</span>
                   }
@@ -161,7 +167,7 @@ export class ApprovalsComponent implements OnInit {
 
   pin = '';
   pinAgain = '';
-  rules: ApprovalRules = { enabled: false, discountLimitPercent: 10, guardRemoval: true, reviewOffline: true };
+  rules: ApprovalRules = { enabled: false, discountLimitPercent: 10, guardRemoval: true, reviewOffline: true, guardCredit: true };
   start = dateInput(new Date(Date.now() - 6 * DAY_MS));
   end = dateInput(new Date());
 
@@ -231,8 +237,8 @@ export class ApprovalsComponent implements OnInit {
 
   private loadSettings(): void {
     this.approvals.load().subscribe({
-      next: ({ enabled, discountLimitPercent, guardRemoval, reviewOffline }) =>
-        (this.rules = { enabled, discountLimitPercent, guardRemoval, reviewOffline }),
+      next: ({ enabled, discountLimitPercent, guardRemoval, reviewOffline, guardCredit }) =>
+        (this.rules = { enabled, discountLimitPercent, guardRemoval, reviewOffline, guardCredit }),
       error: () => this.rulesError.set('Não foi possível carregar as regras.'),
     });
   }

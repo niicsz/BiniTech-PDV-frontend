@@ -41,6 +41,13 @@ export interface CreateProductDTO {
   preorder?: boolean;
 }
 
+export interface CreditPaymentDTO {
+  amount: number;
+  method?: PaymentMethodEnum;
+  receivedAt?: string;
+  receivedByName?: string;
+}
+
 export interface SaleDTO {
   id?: string;
   items?: SaleItemDTO[];
@@ -54,6 +61,9 @@ export interface SaleDTO {
   customerName?: string;
   customerPhone?: string;
   customerCpf?: string;
+  customerId?: string;
+  openCredit?: number;
+  creditPayment?: CreditPaymentDTO;
   paid?: boolean;
   status?: SaleStatus;
   returnedAmount?: number;
@@ -67,6 +77,7 @@ export interface SaleDTO {
   offline?: boolean;
   promotionDiscount?: number;
   approvedBy?: string;
+  creditApprovedBy?: string;
   reviewReason?: string;
   reviewedBy?: string;
   reviewedAt?: string;
@@ -133,6 +144,8 @@ export interface CreateSaleDTO {
   clientSaleId?: string;
   offlineAt?: string;
   approvalId?: string;
+  creditApprovalId?: string;
+  customerId?: string;
 }
 
 export interface CreateSaleItemDTO {
@@ -232,6 +245,7 @@ export interface CashSessionSummaryDTO {
   discountTotal: number;
   surchargeTotal: number;
   receivedByMethod: PaymentTotalDTO[];
+  creditReceived?: PaymentTotalDTO[];
   cashSales: number;
   cashRefunds: number;
   supplies: number;

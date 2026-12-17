@@ -56,7 +56,7 @@ server {
         add_header  Cache-Control "public, immutable";
     }
 
-    location ~ ^/(?:signup|login|forgot-password|reset-password|pdv|comandas|products|promocoes|sales-report|cash-sessions|debtors|admin|users|lojas|escolher-loja|liberacoes|pix|fiscal|delivery|pedir|register|change-password|security|billing)(?:/|$) {
+    location ~ ^/(?:signup|login|forgot-password|reset-password|pdv|comandas|products|promocoes|sales-report|cash-sessions|debtors|clientes|admin|users|lojas|escolher-loja|liberacoes|pix|fiscal|delivery|pedir|register|change-password|security|billing)(?:/|$) {
         try_files /index.csr.html =404;
     }
 

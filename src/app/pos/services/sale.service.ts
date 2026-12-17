@@ -87,14 +87,4 @@ export class SaleService {
       })
     );
   }
-
-  markAsPaid(id: string): Observable<SaleDTO> {
-    console.info('[SaleService] Marcando venda como paga:', id);
-    return this.http.patch<SaleDTO>(`${this.baseUrl}/${id}/mark-paid`, {}).pipe(
-      tap(() => {
-        console.info('[SaleService] Venda marcada como paga com sucesso:', id);
-        this.debtsChanged.next();
-      })
-    );
-  }
 }

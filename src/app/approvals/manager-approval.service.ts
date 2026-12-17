@@ -16,6 +16,7 @@ export interface ApprovalPrompt {
   description: string;
   total?: number;
   discount?: number;
+  customerName?: string;
   answer: (answer: ApprovalAnswer) => void;
 }
 
@@ -32,12 +33,20 @@ export class ManagerApprovalService {
     return this.applies() && exceedsLimit(total, discount, this.approvals.settings().discountLimitPercent);
   }
 
+  creditNeedsApproval(): boolean {
+    return this.applies() && this.approvals.settings().guardCredit;
+  }
+
   removalNeedsApproval(): boolean {
     return this.applies() && this.approvals.settings().guardRemoval;
   }
 
   askDiscount(total: number, discount: number, description: string): Promise<ApprovalAnswer> {
     return this.ask({ action: 'DISCOUNT', title: 'Liberar desconto', description, total, discount });
+  }
+
+  askCredit(total: number, customerName: string): Promise<ApprovalAnswer> {
+    return this.ask({ action: 'CREDIT', title: 'Liberar fiado', description: `Fiado para ${customerName}`, total, customerName });
   }
 
   async confirmRemoval(action: ApprovalAction, title: string, description: string): Promise<boolean> {

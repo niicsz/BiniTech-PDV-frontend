@@ -10,6 +10,7 @@ import { CashSessionService } from '../pos/services/cash-session.service';
 import { AuthService } from '../auth/services/auth.service';
 import { CashSessionDTO, PaymentMethodEnum } from '../shared/models/api.models';
 import { buildCashSessionReport, printMatrix } from '../shared/receipt/matrix-receipt';
+import { creditReceivedCash } from '../shared/utils/cash';
 import { localIsoDate } from '../core/local-date';
 
 const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
@@ -114,8 +115,12 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
           <div class="line sub" *ngFor="let entry of selected.summary?.receivedByMethod ?? []">
             <span>{{ methodLabel(entry.method) }}</span><span>R$ {{ entry.amount | number: '1.2-2' }}</span>
           </div>
+          <div class="line sub" *ngFor="let entry of selected.summary?.creditReceived ?? []">
+            <span>Fiado recebido: {{ methodLabel(entry.method) }}</span><span>R$ {{ entry.amount | number: '1.2-2' }}</span>
+          </div>
           <ng-container *ngIf="isAdmin">
             <div class="line divider"><span>Troco inicial</span><span>R$ {{ selected.openingAmount | number: '1.2-2' }}</span></div>
+            <div class="line sub" *ngIf="creditReceivedCash(selected.summary) > 0"><span>Fiado em dinheiro</span><span>+ R$ {{ creditReceivedCash(selected.summary) | number: '1.2-2' }}</span></div>
             <div class="line sub"><span>Suprimentos</span><span>+ R$ {{ selected.summary?.supplies ?? 0 | number: '1.2-2' }}</span></div>
             <div class="line sub"><span>Sangrias</span><span>- R$ {{ selected.summary?.withdrawals ?? 0 | number: '1.2-2' }}</span></div>
             <div class="line sub" *ngIf="(selected.summary?.cashRefunds ?? 0) > 0"><span>Devoluções em dinheiro</span><span>- R$ {{ selected.summary?.cashRefunds | number: '1.2-2' }}</span></div>
@@ -236,6 +241,8 @@ export class CashSessionsComponent implements OnInit {
   totalDifference(): number {
     return this.sum((s) => s.difference ?? 0);
   }
+
+  readonly creditReceivedCash = creditReceivedCash;
 
   methodLabel(method: PaymentMethodEnum): string {
     return METHOD_LABELS[method] ?? method;

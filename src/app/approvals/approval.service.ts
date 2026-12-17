@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { AuthService } from '../auth/services/auth.service';
 
-export type ApprovalAction = 'DISCOUNT' | 'REMOVE_ITEM' | 'CLEAR_CART';
+export type ApprovalAction = 'DISCOUNT' | 'CREDIT' | 'REMOVE_ITEM' | 'CLEAR_CART';
 
 export interface ApprovalManager {
   id: string;
@@ -15,6 +15,7 @@ export interface ApprovalRules {
   discountLimitPercent: number;
   guardRemoval: boolean;
   reviewOffline: boolean;
+  guardCredit: boolean;
 }
 
 export interface ApprovalSettings extends ApprovalRules {
@@ -29,6 +30,7 @@ export interface ApprovalRequest {
   total?: number;
   discount?: number;
   description?: string;
+  customerName?: string;
 }
 
 export interface Approval {
@@ -43,6 +45,7 @@ export interface Approval {
   expiresAt?: string | null;
   usedAt?: string | null;
   saleId?: string | null;
+  customerName?: string | null;
 }
 
 export interface OfflineRemoval {
@@ -59,6 +62,7 @@ const OFF: ApprovalSettings = {
   discountLimitPercent: 100,
   guardRemoval: false,
   reviewOffline: false,
+  guardCredit: false,
   ownPin: false,
   managers: []
 };
