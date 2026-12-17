@@ -6,7 +6,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { AnalyticsService } from '../core/analytics.service';
 import { PaymentMethodEnum } from '../shared/models/api.models';
-import { OpenCreditSale, selectedTotal } from './customer-rules';
+import { newClientSaleId } from '../pos/offline-sales';
+import { OpenCreditSale, amountProblem, cents, parseAmount, selectedTotal } from './customer-rules';
 import { CreditReceipt, CustomerService, customerErrorMessage } from './customer.service';
 
 const METHODS: { value: PaymentMethodEnum; label: string; icon: string }[] = [
@@ -32,12 +33,25 @@ const METHODS: { value: PaymentMethodEnum; label: string; icon: string }[] = [
               <mat-checkbox [ngModel]="selected().has(sale.saleId)" (ngModelChange)="toggle(sale.saleId, $event)">
                 {{ sale.timestamp | date: 'dd/MM/yyyy' : '-0300' }}
               </mat-checkbox>
-              <span class="products">{{ sale.products.join(', ') }}</span>
+              <span class="products">
+                {{ sale.products.join(', ') }}
+                @if (sale.paid) { <small>já pagou {{ sale.paid | currency: 'BRL' }}</small> }
+              </span>
               <strong>{{ sale.amount | currency: 'BRL' }}</strong>
             </li>
           }
         </ul>
         <p class="total">A receber <strong>{{ total() | currency: 'BRL' }}</strong></p>
+        <label class="amount">
+          <span>Valor recebido</span>
+          <input type="text" inputmode="decimal" autocomplete="off" name="valorRecebido" aria-describedby="receive-credit-left"
+                 [placeholder]="total() | currency: 'BRL'" [ngModel]="amountText()" (ngModelChange)="amountText.set($event)" />
+        </label>
+        @if (problem()) {
+          <p class="error" id="receive-credit-left" role="alert">{{ problem() }}</p>
+        } @else if (left() > 0) {
+          <p class="left" id="receive-credit-left">Fica devendo <strong>{{ left() | currency: 'BRL' }}</strong>. O valor abate das vendas mais antigas primeiro.</p>
+        }
         <fieldset>
           <legend>Como o cliente pagou</legend>
           @for (option of methods; track option.value) {
@@ -51,7 +65,7 @@ const METHODS: { value: PaymentMethodEnum; label: string; icon: string }[] = [
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         <footer>
           <button mat-stroked-button type="button" (click)="closed.emit()">Cancelar (Esc)</button>
-          <button mat-flat-button color="primary" type="button" [disabled]="busy() || !method() || total() <= 0" (click)="confirm()">
+          <button mat-flat-button color="primary" type="button" [disabled]="busy() || !method() || total() <= 0 || !!problem()" (click)="confirm()">
             {{ busy() ? 'Registrando...' : 'Confirmar recebimento' }}
           </button>
         </footer>
@@ -69,6 +83,13 @@ const METHODS: { value: PaymentMethodEnum; label: string; icon: string }[] = [
     li { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; padding:4px 0; border-bottom:1px solid var(--border-light); }
     li strong { font-family:var(--font-mono); white-space:nowrap; }
     .products { font-size:13px; color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .products small { display:block; color:var(--success); font-weight:600; }
+    .amount { display:flex; align-items:center; justify-content:space-between; gap:12px; font-family:var(--font-family); font-size:15px; }
+    .amount input { width:min(190px, 55%); min-height:46px; padding:0 12px; border:1.5px solid var(--border); border-radius:var(--radius);
+      background:var(--surface); color:var(--text); font:inherit; font-family:var(--font-mono); font-size:20px; text-align:right; }
+    .amount input:focus { outline:2px solid var(--primary); outline-offset:1px; }
+    .left { margin:0; font-size:13.5px; color:var(--text-secondary); }
+    .left strong { color:var(--danger); }
     .total { display:flex; justify-content:space-between; align-items:baseline; margin:0; font-size:15px; }
     .total strong { font-size:24px; font-family:var(--font-mono); }
     fieldset { margin:0; padding:0; border:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(105px, 1fr)); gap:8px; }
@@ -94,6 +115,11 @@ export class ReceiveCreditComponent implements OnInit {
   readonly method = signal<PaymentMethodEnum | null>(null);
   readonly selected = signal<ReadonlySet<string>>(new Set());
   readonly total = computed(() => selectedTotal(this.sales(), this.selected()));
+  readonly amountText = signal('');
+  readonly amount = computed(() => (this.amountText().trim() ? parseAmount(this.amountText()) : this.total()));
+  readonly problem = computed(() => (this.total() > 0 ? amountProblem(this.amount(), this.total()) : ''));
+  readonly left = computed(() => cents(this.total() - (this.amount() ?? 0)));
+  private readonly requestId = newClientSaleId();
   readonly busy = signal(false);
   readonly error = signal('');
 
@@ -110,12 +136,16 @@ export class ReceiveCreditComponent implements OnInit {
 
   confirm(): void {
     const method = this.method();
-    if (!method || this.busy() || this.total() <= 0) return;
+    const amount = this.amount();
+    if (!method || this.busy() || this.total() <= 0 || amount === null || this.problem()) return;
     this.busy.set(true);
     this.error.set('');
-    this.customers.receive([...this.selected()], method).subscribe({
+    const partial = amount < this.total() ? amount : undefined;
+    this.customers.receive([...this.selected()], method, this.requestId, partial).subscribe({
       next: receipt => {
-        this.analytics.track('debt_paid', { value: receipt.amount, currency: 'BRL', sales: receipt.salesCount, payment_method: method });
+        this.analytics.track('debt_paid', {
+          value: receipt.amount, currency: 'BRL', sales: receipt.salesCount, payment_method: method, partial: partial !== undefined,
+        });
         this.received.emit(receipt);
       },
       error: err => {

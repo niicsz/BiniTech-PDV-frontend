@@ -3,6 +3,7 @@ import type { SaleDTO } from '../shared/models/api.models';
 export interface OpenCreditSale {
   saleId: string;
   amount: number;
+  paid?: number;
   timestamp: string;
   products: string[];
 }
@@ -50,6 +51,7 @@ export function toOpenCreditSale(sale: SaleDTO): OpenCreditSale {
   return {
     saleId: sale.id ?? '',
     amount: openCreditOf(sale),
+    paid: cents((sale.creditPayments ?? []).reduce((sum, payment) => sum + payment.amount, 0)),
     timestamp: sale.timestamp ?? '',
     products: (sale.items ?? []).map(item => item.productDescription ?? 'Produto'),
   };
@@ -79,6 +81,29 @@ function timeOf(sale: SaleDTO, now: number): number {
 
 export function selectedTotal(sales: OpenCreditSale[], selected: ReadonlySet<string>): number {
   return cents(sales.filter(sale => selected.has(sale.saleId)).reduce((sum, sale) => sum + sale.amount, 0));
+}
+
+export function parseAmount(text: string | null | undefined): number | null {
+  const clean = (text ?? '').replaceAll(/R\$|\s/g, '');
+  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+([.,]\d{1,2})?$/.test(clean)) return null;
+  const normal = clean.includes(',') ? clean.replaceAll('.', '').replace(',', '.') : clean.replace(/\.(?=\d{3}$)/, '');
+  return cents(Number(normal));
+}
+
+export function amountProblem(amount: number | null, total: number): string {
+  if (amount === null) return 'Digite um valor válido, como 20,50.';
+  if (amount <= 0) return 'Digite um valor maior que zero.';
+  if (amount > total) return `O valor passa do que o cliente deve, que é ${brl(total)}.`;
+  return '';
+}
+
+export function receiptMessage(receipt: { amount: number; remaining?: number }): string {
+  const left = receipt.remaining ?? 0;
+  return `${brl(receipt.amount)} recebidos.` + (left > 0 ? ` Ainda deve ${brl(left)}.` : '');
+}
+
+export function brl(value: number): string {
+  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
 export function creditApprovalCovers(

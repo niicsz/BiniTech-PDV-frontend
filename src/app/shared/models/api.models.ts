@@ -63,7 +63,7 @@ export interface SaleDTO {
   customerCpf?: string;
   customerId?: string;
   openCredit?: number;
-  creditPayment?: CreditPaymentDTO;
+  creditPayments?: CreditPaymentDTO[];
   paid?: boolean;
   status?: SaleStatus;
   returnedAmount?: number;
