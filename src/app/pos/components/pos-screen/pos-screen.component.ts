@@ -1069,6 +1069,17 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     });
   }
 
+  private customerFields(confirmation: PaymentConfirmation): Partial<CreateSaleDTO> {
+    const { customerId, customerName, customerPhone, customerCpf, creditApprovalId } = confirmation;
+    return {
+      ...(customerId ? { customerId } : {}),
+      ...(customerName ? { customerName } : {}),
+      ...(customerPhone ? { customerPhone } : {}),
+      ...(customerCpf ? { customerCpf } : {}),
+      ...(creditApprovalId ? { creditApprovalId } : {})
+    };
+  }
+
   onPaymentsConfirmed(confirmation: PaymentConfirmation): void {
     const items: CreateSaleItemDTO[] = this.cart.map(item => ({
       productId: item.productId,
@@ -1081,16 +1092,12 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     const sale: CreateSaleDTO = {
       items,
       payments: confirmation.payments,
-      ...(confirmation.customerName ? { customerName: confirmation.customerName } : {}),
-      ...(confirmation.customerPhone ? { customerPhone: confirmation.customerPhone } : {}),
-      ...(confirmation.customerCpf ? { customerCpf: confirmation.customerCpf } : {}),
+      ...this.customerFields(confirmation),
       ...(this.hasOutOfStockItems ? { skipStockValidation: true } : {}),
       ...(confirmation.discount > 0 ? { discount: confirmation.discount } : {}),
       ...(confirmation.surcharge > 0 ? { surcharge: confirmation.surcharge } : {}),
       ...(this.preSale ? { preSaleId: this.preSale.id } : {}),
       ...(confirmation.approvalId ? { approvalId: confirmation.approvalId } : {}),
-      ...(confirmation.creditApprovalId ? { creditApprovalId: confirmation.creditApprovalId } : {}),
-      ...(confirmation.customerId ? { customerId: confirmation.customerId } : {}),
       clientSaleId: this.offlineQueue.newClientSaleId()
     };
 
