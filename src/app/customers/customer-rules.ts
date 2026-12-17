@@ -83,9 +83,12 @@ export function selectedTotal(sales: OpenCreditSale[], selected: ReadonlySet<str
   return cents(sales.filter(sale => selected.has(sale.saleId)).reduce((sum, sale) => sum + sale.amount, 0));
 }
 
+const GROUPED_AMOUNT = /^\d{1,3}(\.\d{3})*(,\d{1,2})?$/;
+const PLAIN_AMOUNT = /^\d+([.,]\d{1,2})?$/;
+
 export function parseAmount(text: string | null | undefined): number | null {
   const clean = (text ?? '').replaceAll(/R\$|\s/g, '');
-  if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+([.,]\d{1,2})?$/.test(clean)) return null;
+  if (!GROUPED_AMOUNT.test(clean) && !PLAIN_AMOUNT.test(clean)) return null;
   const normal = clean.includes(',') ? clean.replaceAll('.', '').replace(',', '.') : clean.replace(/\.(?=\d{3}$)/, '');
   return cents(Number(normal));
 }
