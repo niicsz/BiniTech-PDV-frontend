@@ -1,3 +1,4 @@
+import { creditReceivedCash } from '../utils/cash';
 import { CashSessionDTO, PreSaleDTO, RefundMethod, SaleDTO, SaleItemDTO, SaleReturnDTO } from '../models/api.models';
 import { cleanDocument, formatDocument } from '../utils/documento';
 import { ProductUnit, formatQuantity, isWeighed } from '../utils/quantity';
@@ -244,6 +245,7 @@ function cashDrawerLines(session: CashSessionDTO, width: number): string[] {
     center('DINHEIRO NA GAVETA', width),
     columns('Troco inicial', money(session.openingAmount), width),
     columns('Vendas em dinheiro', `+ ${money(summary?.cashSales)}`, width),
+    ...(creditReceivedCash(summary) > 0 ? [columns('Fiado recebido', `+ ${money(creditReceivedCash(summary))}`, width)] : []),
     columns('Suprimentos', `+ ${money(summary?.supplies)}`, width),
     columns('Sangrias', `- ${money(summary?.withdrawals)}`, width),
     columns('Devolucoes em dinheiro', `- ${money(summary?.cashRefunds)}`, width),

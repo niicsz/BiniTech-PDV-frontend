@@ -25,6 +25,8 @@ const PIN_LENGTH = 6;
         <p class="what">{{ prompt().description }}</p>
         @if (prompt().action === 'DISCOUNT') {
           <p class="amount">{{ prompt().discount | currency: 'BRL' }} <small>de {{ prompt().total | currency: 'BRL' }}</small></p>
+        } @else if (prompt().action === 'CREDIT') {
+          <p class="amount">{{ prompt().total | currency: 'BRL' }}</p>
         }
         @if (managers().length === 0) {
           <p class="error" role="alert">Nenhum gerente com PIN nesta loja. O administrador cadastra em Usuários, Liberações do caixa.</p>
@@ -100,10 +102,10 @@ export class ManagerPinDialogComponent implements AfterViewInit {
   confirm(): void {
     const managerId = this.managerId();
     if (!managerId || this.pin().length !== PIN_LENGTH || this.busy()) return;
-    const { action, description, total, discount, answer } = this.prompt();
+    const { action, description, total, discount, customerName, answer } = this.prompt();
     this.busy.set(true);
     this.error.set('');
-    this.approvals.approve({ action, managerId, pin: this.pin(), total, discount, description }).subscribe({
+    this.approvals.approve({ action, managerId, pin: this.pin(), total, discount, description, customerName }).subscribe({
       next: approval => answer({ status: 'approved', approval }),
       error: err => {
         this.busy.set(false);

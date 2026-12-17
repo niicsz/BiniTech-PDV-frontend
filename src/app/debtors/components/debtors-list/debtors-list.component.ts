@@ -1,29 +1,22 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { SaleService } from '../../../pos/services/sale.service';
 import { SaleDTO } from '../../../shared/models/api.models';
-import { AnalyticsService } from '../../../core/analytics.service';
-import { netAmount } from '../../../sales/sale-amounts';
-
-interface DebtorGroup {
-  customerName: string;
-  customerPhone: string;
-  sales: SaleDTO[];
-  totalDebt: number;
-  oldestDate: string;
-  daysSinceOldest: number;
-}
+import { DebtorGroup, OpenCreditSale, cents, debtorGroups, openCreditOf, phoneDigits, toOpenCreditSale } from '../../../customers/customer-rules';
+import { CreditReceipt } from '../../../customers/customer.service';
+import { ReceiveCreditComponent } from '../../../customers/receive-credit.component';
 
 @Component({
   selector: 'app-debtors-list',
   standalone: true,
   imports: [
     CommonModule,
-    MatCardModule, MatButtonModule, MatIconModule, MatChipsModule
+    MatCardModule, MatButtonModule, MatIconModule, MatChipsModule, RouterLink, ReceiveCreditComponent
   ],
   template: `
     <div class="debtors-page">
@@ -35,6 +28,7 @@ interface DebtorGroup {
             <p class="page-subtitle">Controle de vendas fiado pendentes de pagamento</p>
           </div>
         </div>
+        <a mat-stroked-button routerLink="/clientes"><mat-icon>people</mat-icon> Clientes</a>
       </div>
 
       <div class="summary-cards">
@@ -71,18 +65,18 @@ interface DebtorGroup {
 
       <div class="debtors-list" *ngIf="debtorGroups.length > 0">
         <div class="debtor-card" *ngFor="let debtor of debtorGroups"
-             [class.debtor-overdue]="debtor.daysSinceOldest >= 1">
+             [class.debtor-overdue]="debtor.daysOpen >= 1">
           <div class="debtor-header">
             <div class="debtor-info">
               <div class="debtor-avatar">
                 <mat-icon>person</mat-icon>
               </div>
               <div class="debtor-details">
-                <h3 class="debtor-name">{{ debtor.customerName || 'Sem nome' }}</h3>
-                <div class="debtor-phone" *ngIf="debtor.customerPhone">
+                <h3 class="debtor-name">{{ debtor.name }}</h3>
+                <div class="debtor-phone" *ngIf="debtor.phone">
                   <mat-icon class="phone-icon">phone</mat-icon>
-                  <span>{{ debtor.customerPhone }}</span>
-                  <a [href]="'https://wa.me/55' + cleanPhone(debtor.customerPhone)"
+                  <span>{{ debtor.phone }}</span>
+                  <a [href]="'https://wa.me/55' + phoneDigits(debtor.phone)"
                      target="_blank" class="whatsapp-link" title="Enviar mensagem no WhatsApp">
                     <mat-icon class="whatsapp-icon">chat</mat-icon>
                   </a>
@@ -91,13 +85,16 @@ interface DebtorGroup {
             </div>
             <div class="debtor-total">
               <span class="total-label">Total devido</span>
-              <strong class="total-amount">R$ {{ debtor.totalDebt | number:'1.2-2' }}</strong>
+              <strong class="total-amount">R$ {{ debtor.total | number:'1.2-2' }}</strong>
+              <button mat-flat-button color="primary" type="button" (click)="receive(debtor)">
+                <mat-icon>payments</mat-icon> Receber
+              </button>
             </div>
           </div>
 
-          <div class="overdue-badge" *ngIf="debtor.daysSinceOldest >= 1">
+          <div class="overdue-badge" *ngIf="debtor.daysOpen >= 1">
             <mat-icon>warning</mat-icon>
-            <span>{{ debtor.daysSinceOldest }} dia(s) sem pagar</span>
+            <span>{{ debtor.daysOpen }} dia(s) sem pagar</span>
           </div>
 
           <div class="debtor-sales">
@@ -114,10 +111,8 @@ interface DebtorGroup {
               </div>
               <div class="sale-actions">
                 <strong class="sale-amount">R$ {{ debtOf(sale) | number:'1.2-2' }}</strong>
-                <button mat-flat-button color="primary" class="btn-mark-paid"
-                        (click)="markAsPaid(sale)" [disabled]="sale.paid">
-                  <mat-icon>check_circle</mat-icon>
-                  {{ sale.paid ? 'Pago' : 'Marcar como Pago' }}
+                <button mat-stroked-button type="button" *ngIf="debtor.sales.length > 1" (click)="receive(debtor, sale)">
+                  Receber só esta
                 </button>
               </div>
             </div>
@@ -136,6 +131,11 @@ interface DebtorGroup {
         <p>Carregando devedores...</p>
       </div>
     </div>
+
+    <p class="receipt-note" *ngIf="receiptNote" role="status">{{ receiptNote }}</p>
+
+    <app-receive-credit *ngIf="receiving" [customerName]="receiving.name" [sales]="receiving.sales"
+                        (received)="onReceived($event)" (closed)="receiving = null"></app-receive-credit>
   `,
   styles: [`
     .debtors-page { padding: 0; }
@@ -416,6 +416,10 @@ interface DebtorGroup {
       margin: 0;
     }
 
+    .debtor-total button { margin-top: 8px; }
+    .receipt-note { position: fixed; left: 50%; bottom: 24px; z-index: 900; transform: translateX(-50%); margin: 0; padding: 12px 18px;
+      border-radius: var(--radius); background: var(--text); color: var(--surface); font-weight: 600; }
+
     @media (max-width: 768px) {
       .summary-cards { grid-template-columns: 1fr; }
       .debtor-header { flex-direction: column; align-items: flex-start; gap: 12px; }
@@ -430,8 +434,12 @@ export class DebtorsListComponent implements OnInit {
   debtorGroups: DebtorGroup[] = [];
   totalDebt = 0;
   loading = true;
+  receiving: { name: string; sales: OpenCreditSale[] } | null = null;
+  receiptNote = '';
+  readonly phoneDigits = phoneDigits;
+  readonly debtOf = openCreditOf;
 
-  constructor(private saleService: SaleService, private analytics: AnalyticsService) {}
+  constructor(private saleService: SaleService) {}
 
   ngOnInit(): void {
     this.loadDebtors();
@@ -439,14 +447,12 @@ export class DebtorsListComponent implements OnInit {
 
   loadDebtors(): void {
     this.loading = true;
-    console.info('[DebtorsList] Carregando devedores');
     this.saleService.listDebtors().subscribe({
       next: (sales) => {
         this.allDebtSales = sales;
-        this.groupDebtors(sales);
-        this.totalDebt = sales.reduce((sum, s) => sum + netAmount(s), 0);
+        this.debtorGroups = debtorGroups(sales);
+        this.totalDebt = cents(this.debtorGroups.reduce((sum, group) => sum + group.total, 0));
         this.loading = false;
-        console.info('[DebtorsList] Devedores carregados:', this.debtorGroups.length, 'grupos, total:', this.totalDebt);
       },
       error: () => {
         console.error('[DebtorsList] Erro ao carregar devedores');
@@ -457,60 +463,16 @@ export class DebtorsListComponent implements OnInit {
     });
   }
 
-  groupDebtors(sales: SaleDTO[]): void {
-    const grouped = new Map<string, SaleDTO[]>();
-
-    for (const sale of sales) {
-      const key = (sale.customerName || 'Desconhecido') + '|' + (sale.customerPhone || '');
-      if (!grouped.has(key)) {
-        grouped.set(key, []);
-      }
-      grouped.get(key)!.push(sale);
-    }
-
-    this.debtorGroups = Array.from(grouped.entries()).map(([key, groupSales]) => {
-      const [name, phone] = key.split('|');
-      const totalDebt = groupSales.reduce((sum, s) => sum + netAmount(s), 0);
-      const timestamps = groupSales
-        .map(s => s.timestamp ? new Date(s.timestamp).getTime() : Date.now())
-        .sort((a, b) => a - b);
-      const oldestDate = new Date(timestamps[0]).toISOString();
-      const daysSinceOldest = Math.floor((Date.now() - timestamps[0]) / (1000 * 60 * 60 * 24));
-
-      return {
-        customerName: name,
-        customerPhone: phone,
-        sales: groupSales,
-        totalDebt,
-        oldestDate,
-        daysSinceOldest
-      };
-    }).sort((a, b) => b.daysSinceOldest - a.daysSinceOldest);
+  receive(debtor: DebtorGroup, only?: SaleDTO): void {
+    this.receiptNote = '';
+    this.receiving = { name: debtor.name, sales: (only ? [only] : debtor.sales).map(toOpenCreditSale) };
   }
 
-  debtOf(sale: SaleDTO): number {
-    return netAmount(sale);
-  }
-
-  markAsPaid(sale: SaleDTO): void {
-    if (!sale.id) return;
-    const value = netAmount(sale).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    const who = sale.customerName ? ` de ${sale.customerName}` : '';
-    if (!confirm(`Confirmar o recebimento de ${value}${who}? A venda sai da lista de devedores.`)) return;
-    console.info('[DebtorsList] Marcando venda como paga:', sale.id);
-    this.saleService.markAsPaid(sale.id).subscribe({
-      next: () => {
-        console.info('[DebtorsList] Venda marcada como paga com sucesso:', sale.id);
-        const daysOpen = sale.timestamp
-          ? Math.max(0, Math.floor((Date.now() - new Date(sale.timestamp).getTime()) / 86_400_000))
-          : 0;
-        this.analytics.track('debt_paid', { value: netAmount(sale), currency: 'BRL', days_open: daysOpen });
-        this.loadDebtors();
-      },
-      error: () => {
-        console.error('[DebtorsList] Erro ao marcar venda como paga:', sale.id);
-      }
-    });
+  onReceived(receipt: CreditReceipt): void {
+    this.receiving = null;
+    this.receiptNote = `${receipt.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} recebidos.`;
+    setTimeout(() => (this.receiptNote = ''), 4000);
+    this.loadDebtors();
   }
 
   formatTimestamp(ts?: string): string {
@@ -518,16 +480,4 @@ export class DebtorsListComponent implements OnInit {
     const d = new Date(ts);
     return d.toLocaleString('pt-BR');
   }
-
-  cleanPhone(phone: string): string {
-    return phone.replace(/\D/g, '');
-  }
 }
-
-
-
-
-
-
-
-

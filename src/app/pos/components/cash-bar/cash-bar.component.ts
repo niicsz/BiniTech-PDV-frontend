@@ -12,6 +12,7 @@ import { CashMovementType, CashSessionDTO, PaymentMethodEnum } from '../../../sh
 import { CashSessionService } from '../../services/cash-session.service';
 import { OfflineSaleQueueService } from '../../services/offline-sale-queue.service';
 import { AuthService } from '../../../auth/services/auth.service';
+import { creditReceivedCash } from '../../../shared/utils/cash';
 import { buildCashSessionReport, printMatrix } from '../../../shared/receipt/matrix-receipt';
 
 type CashDialog = 'open' | 'movement' | 'close' | 'closed' | null;
@@ -142,8 +143,12 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
             <div class="line sub" *ngFor="let entry of session.summary?.receivedByMethod ?? []">
               <span>{{ methodLabel(entry.method) }}</span><span>R$ {{ entry.amount | number: '1.2-2' }}</span>
             </div>
+            <div class="line sub" *ngFor="let entry of session.summary?.creditReceived ?? []">
+              <span>Fiado recebido: {{ methodLabel(entry.method) }}</span><span>R$ {{ entry.amount | number: '1.2-2' }}</span>
+            </div>
             <ng-container *ngIf="!blindCount">
               <div class="line divider"><span>Troco inicial</span><span>R$ {{ session.openingAmount | number: '1.2-2' }}</span></div>
+              <div class="line sub" *ngIf="creditReceivedCash(session.summary) > 0"><span>Fiado em dinheiro</span><span>+ R$ {{ creditReceivedCash(session.summary) | number: '1.2-2' }}</span></div>
               <div class="line sub"><span>Suprimentos</span><span>+ R$ {{ session.summary?.supplies ?? 0 | number: '1.2-2' }}</span></div>
               <div class="line sub"><span>Sangrias</span><span>- R$ {{ session.summary?.withdrawals ?? 0 | number: '1.2-2' }}</span></div>
               <div class="line sub" *ngIf="(session.summary?.cashRefunds ?? 0) > 0"><span>Devoluções em dinheiro</span><span>- R$ {{ session.summary?.cashRefunds | number: '1.2-2' }}</span></div>
@@ -413,6 +418,8 @@ export class CashBarComponent implements OnInit {
     const value = Math.abs(difference).toFixed(2).replaceAll('.', ',');
     return difference < 0 ? `Falta R$ ${value} no caixa.` : `Sobra R$ ${value} no caixa.`;
   }
+
+  readonly creditReceivedCash = creditReceivedCash;
 
   methodLabel(method: PaymentMethodEnum): string {
     return METHOD_LABELS[method] ?? method;

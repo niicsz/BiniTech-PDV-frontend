@@ -11,6 +11,7 @@
 
   <div class="shortcuts-bar">
     <div class="shortcut-item" *ngFor="let s of [
+      {key: 'F1', label: 'Cliente'},
       {key: 'F2', label: 'Alterar Qtd'},
       {key: 'F3', label: 'Comanda'},
       {key: 'F4', label: 'Dinheiro'},
@@ -86,6 +87,17 @@
         </button>
       </output>
 
+      <div class="customer-chip" *ngIf="customer">
+        <mat-icon>person</mat-icon>
+        <span><strong>{{ customer.name }}</strong><ng-container *ngIf="customer.phone"> · {{ customer.phone }}</ng-container></span>
+        <button mat-stroked-button type="button" *ngIf="customer.openCredit > 0" (click)="startReceivingCredit()">
+          Deve R$ {{ customer.openCredit | number:'1.2-2' }} · Receber
+        </button>
+        <button type="button" class="pre-sale-detach" aria-label="Tirar o cliente da venda" (click)="removeCustomer()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
       <app-cart-table
         [items]="cart"
         [selectedIndex]="selectedCartIndex"
@@ -117,6 +129,11 @@
       </div>
 
       <div class="sidebar-actions">
+        <button mat-stroked-button class="action-btn customer-btn" *ngIf="!customer" (click)="openCustomerPicker()">
+          <mat-icon>person_search</mat-icon>
+          <span class="btn-label">Identificar cliente</span>
+          <kbd>F1</kbd>
+        </button>
         <p class="actions-label">Forma de Pagamento</p>
         <button mat-flat-button class="action-btn cash-btn" (click)="startPayment('CASH')">
           <mat-icon>payments</mat-icon>
@@ -212,9 +229,20 @@
   [errorMessage]="paymentErrorMessage"
   [processing]="paymentProcessing"
   [pixIntegrated]="pixFeature.active()"
+  [customer]="customer"
   (paymentsConfirmed)="onPaymentsConfirmed($event)"
   (cancel)="closePaymentModal()">
 </app-payment-modal>
+
+<app-customer-picker *ngIf="showCustomerPicker" (picked)="identifyCustomer($event)" (closed)="closeCustomerPicker()"></app-customer-picker>
+
+<app-receive-credit
+  *ngIf="receivingCredit && customer"
+  [customerName]="customer.name"
+  [sales]="customer.openSales"
+  (received)="onCreditReceived($event)"
+  (closed)="closeReceiveCredit()">
+</app-receive-credit>
 
 <app-manager-pin-dialog *ngIf="managerApproval.prompt() as prompt" [prompt]="prompt"></app-manager-pin-dialog>
 

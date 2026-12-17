@@ -186,6 +186,13 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'clientes',
+    title: 'Clientes | BiniTech PDV',
+    data: seo({ title: 'Clientes | BiniTech PDV', noindex: true }),
+    loadComponent: () => import('./customers/customers.component').then(m => m.CustomersComponent),
+    canActivate: [authGuard]
+  },
+  {
     path: 'debtors',
     title: 'Devedores | BiniTech PDV',
     data: seo({ title: 'Devedores | BiniTech PDV', noindex: true }),

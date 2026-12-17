@@ -1379,6 +1379,29 @@
   }
 }
 
+.customer-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+
+  > mat-icon {
+    color: var(--primary);
+  }
+
+  span {
+    flex: 1;
+    min-width: 120px;
+    overflow-wrap: anywhere;
+  }
+}
+
 .pre-sale-detach {
   display: grid;
   place-items: center;

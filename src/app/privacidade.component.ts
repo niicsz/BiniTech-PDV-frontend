@@ -30,7 +30,7 @@ import { AnalyticsService } from './core/analytics.service';
         </ul>
 
         <h2>3. Dados dos clientes das lojas</h2>
-        <p>Produtos, vendas e dados de clientes cadastrados no crediário (como nome e telefone) pertencem à loja, que é a controladora desses dados. O BiniTech PDV atua como operador (art. 39 da LGPD): trata esses dados apenas para executar o serviço, conforme as instruções da loja e os <a routerLink="/termos">Termos de uso</a>, e nunca os envia ao Google Analytics.</p>
+        <p>Produtos, vendas e dados dos clientes que a loja cadastra (nome e telefone e, se a loja informar, CPF ou CNPJ e observações) pertencem à loja, que é a controladora desses dados. O BiniTech PDV atua como operador (art. 39 da LGPD): trata esses dados apenas para executar o serviço, conforme as instruções da loja e os <a routerLink="/termos">Termos de uso</a>, e nunca os envia ao Google Analytics.</p>
 
         <h2 id="cookies">4. Cookies e estatísticas de uso</h2>
         <p>Usamos o <a href="https://policies.google.com/technologies/partner-sites?hl=pt-BR" target="_blank" rel="noopener noreferrer">Google Analytics</a> apenas se você aceitar no aviso de cookies. Ele grava os cookies <code>_ga</code> e <code>_ga_*</code> e coleta as páginas acessadas (sem parâmetros de endereço), dados técnicos do navegador e do dispositivo, localização aproximada e eventos de uso, como cadastro, login, vendas e início de pagamento, incluindo o uso feito pelos operadores de caixa. Não enviamos nomes, e-mails, nomes de usuário ou dados de clientes da loja, e os recursos de publicidade e Google Signals ficam desativados. Os eventos são mantidos pelo Google por 2 meses. Você pode mudar a sua escolha a qualquer momento:</p>

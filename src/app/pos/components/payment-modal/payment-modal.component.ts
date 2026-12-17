@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ViewChild, ElementRef, AfterViewInit, OnInit, HostListener, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ViewChild, ElementRef, AfterViewInit, OnInit, OnChanges, SimpleChanges, DestroyRef, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -6,8 +6,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { PaymentDTO, PaymentMethodEnum, SaleDTO } from '../../../shared/models/api.models';
-import { SaleService } from '../../services/sale.service';
+import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { creditApprovalCovers, formatPhoneInput, isCompletePhone, phoneDigits } from '../../../customers/customer-rules';
+import { CustomerAccount, CustomerService, CustomerSummary } from '../../../customers/customer.service';
+import { PaymentDTO, PaymentMethodEnum } from '../../../shared/models/api.models';
 import { cleanDocument, formatDocument, isValidDocument } from '../../../shared/utils/documento';
 
 function round2(value: number): number {
@@ -24,7 +27,15 @@ export interface PaymentConfirmation {
   customerName?: string;
   customerPhone?: string;
   customerCpf?: string;
+  customerId?: string;
   approvalId?: string;
+  creditApprovalId?: string;
+}
+
+interface CreditApproval {
+  id: string;
+  amount: number;
+  customer: string;
 }
 
 interface DiscountApproval {
@@ -150,20 +161,23 @@ interface DiscountApproval {
                          autocomplete="off" />
                 </mat-form-field>
 
-                <div class="debtor-suggestions" *ngIf="filteredDebtors.length > 0 && showSuggestions">
+                <div class="debtor-suggestions" *ngIf="suggestions.length > 0">
                   <div class="suggestion-header">
                     <mat-icon>people</mat-icon>
-                    <span>Devedores cadastrados</span>
+                    <span>Clientes cadastrados</span>
                   </div>
-                  <div class="suggestion-item" *ngFor="let d of filteredDebtors"
-                       (click)="selectDebtor(d)">
-                    <div class="suggestion-info">
-                      <strong>{{ d.name }}</strong>
-                      <span *ngIf="d.phone" class="suggestion-phone">{{ d.phone }}</span>
-                    </div>
-                    <span class="suggestion-debt">R$ {{ d.totalDebt | number:'1.2-2' }}</span>
-                  </div>
+                  <button type="button" class="suggestion-item" *ngFor="let c of suggestions" (click)="pickCustomer(c)">
+                    <span class="suggestion-info">
+                      <strong>{{ c.name }}</strong>
+                      <span *ngIf="c.phone" class="suggestion-phone">{{ c.phone }}</span>
+                    </span>
+                  </button>
                 </div>
+
+                <p class="known-customer" *ngIf="account" role="status">
+                  <mat-icon>verified_user</mat-icon>
+                  <span>Cliente do cadastro<strong *ngIf="account.openCredit > 0"> · já deve R$ {{ account.openCredit | number:'1.2-2' }}</strong></span>
+                </p>
 
                 <mat-form-field appearance="outline" class="full-width">
                   <mat-label>Telefone do Cliente</mat-label>
@@ -178,9 +192,10 @@ interface DiscountApproval {
                   </mat-hint>
                 </mat-form-field>
 
-                <div class="duplicate-warning" *ngIf="duplicatePhoneWarning">
+                <div class="duplicate-warning" *ngIf="phoneOwner && !account" role="status">
                   <mat-icon>warning</mat-icon>
-                  <span>{{ duplicatePhoneWarning }}</span>
+                  <span>Este telefone já é de "{{ phoneOwner.name }}" no cadastro.</span>
+                  <button mat-button type="button" (click)="pickCustomer(phoneOwner)">Usar este cadastro</button>
                 </div>
 
                 <p class="crediario-error" *ngIf="crediarioError" role="alert">{{ crediarioError }}</p>
@@ -226,10 +241,13 @@ interface DiscountApproval {
                  placeholder="CPF ou CNPJ" autocomplete="off" />
           <mat-hint *ngIf="customerCpf && !isCpfValid()" class="phone-error">CPF ou CNPJ inválido.</mat-hint>
         </mat-form-field>
+        <button mat-button type="button" class="use-document" *ngIf="account?.document && !customerCpf" (click)="useDocument()">
+          <mat-icon>badge</mat-icon> Usar o {{ documentLabel() }} de {{ account?.name }}
+        </button>
 
-        <div class="error-banner" *ngIf="errorMessage">
+        <div class="error-banner" *ngIf="creditError || errorMessage" role="alert">
           <mat-icon class="error-icon">error</mat-icon>
-          <span>{{ errorMessage }}</span>
+          <span>{{ creditError || errorMessage }}</span>
         </div>
 
         <p class="pix-note" *ngIf="pixIntegrated && hasPix()">
@@ -516,6 +534,10 @@ interface DiscountApproval {
     .suggestion-header mat-icon {
       font-size: 16px; height: 16px; width: 16px;
     }
+    .known-customer { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: 13.5px; color: var(--text); }
+    .known-customer mat-icon { color: var(--primary); font-size: 18px; width: 18px; height: 18px; }
+    .use-document { align-self: flex-start; margin: -8px 0 8px; }
+    button.suggestion-item { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
     .suggestion-item {
       display: flex;
       justify-content: space-between;
@@ -633,7 +655,7 @@ interface DiscountApproval {
     }
   `]
 })
-export class PaymentModalComponent implements AfterViewInit, OnInit {
+export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
   @ViewChild('amountInput') amountInput!: ElementRef<HTMLInputElement>;
   @ViewChild('amountInputCard') amountInputCard!: ElementRef<HTMLInputElement>;
   @ViewChild('customerNameInput') customerNameInput!: ElementRef<HTMLInputElement>;
@@ -645,6 +667,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
   @Input() errorMessage: string = '';
   @Input() processing: boolean = false;
   @Input() pixIntegrated = false;
+  @Input() customer: CustomerAccount | null = null;
 
   @Output() paymentsConfirmed = new EventEmitter<PaymentConfirmation>();
   @Output() cancel = new EventEmitter<void>();
@@ -656,11 +679,10 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
   crediarioError = '';
   customerPhone = '';
   customerCpf = '';
-  showSuggestions = false;
-
-  existingDebtors: { name: string; phone: string; totalDebt: number }[] = [];
-  filteredDebtors: { name: string; phone: string; totalDebt: number }[] = [];
-  duplicatePhoneWarning = '';
+  account: CustomerAccount | null = null;
+  suggestions: CustomerSummary[] = [];
+  phoneOwner: CustomerSummary | null = null;
+  creditError = '';
 
   readonly bills = [2, 5, 10, 20, 50, 100];
   cashFromBills = false;
@@ -672,10 +694,13 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
   adjustmentValue: number | null = null;
   adjustmentError = '';
   approval: DiscountApproval | null = null;
+  private creditApproval: CreditApproval | null = null;
+  private readonly customers = inject(CustomerService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly names = new Subject<string>();
+  private readonly phones = new Subject<string>();
   private readonly managerApproval = inject(ManagerApprovalService);
   private readonly approvalSettings = inject(ApprovalService).settings;
-
-  constructor(private saleService: SaleService) {}
 
   availableMethods = [
     { value: 'CASH' as PaymentMethodEnum, label: 'Dinheiro', icon: 'payments' },
@@ -686,7 +711,32 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
   ];
 
   ngOnInit(): void {
-    this.loadExistingDebtors();
+    if (this.customer) this.useAccount(this.customer);
+    this.names
+      .pipe(
+        debounceTime(250),
+        switchMap(term => (term.length < 2 || this.account ? of([]) : this.find(term))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(found => (this.suggestions = found));
+    this.phones
+      .pipe(
+        debounceTime(250),
+        switchMap(phone => (isCompletePhone(phone) && !this.account ? this.find(phoneDigits(phone)) : of([]))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(found => (this.phoneOwner = found.find(c => phoneDigits(c.phone) === phoneDigits(this.customerPhone)) ?? null));
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['errorMessage'] && this.errorMessage.includes('liberação do gerente')) {
+      this.approval = null;
+      this.creditApproval = null;
+    }
+  }
+
+  private find(term: string) {
+    return this.customers.search(term, 5).pipe(catchError(() => of<CustomerSummary[]>([])));
   }
 
   ngAfterViewInit(): void {
@@ -822,87 +872,68 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
     }, 100);
   }
 
-  loadExistingDebtors(): void {
-    this.saleService.listDebtors().subscribe({
-      next: (sales: SaleDTO[]) => {
-        const grouped = new Map<string, { name: string; phone: string; totalDebt: number }>();
-        for (const sale of sales) {
-          const key = (sale.customerName || 'Desconhecido') + '|' + (sale.customerPhone || '');
-          if (!grouped.has(key)) {
-            grouped.set(key, {
-              name: sale.customerName || 'Desconhecido',
-              phone: sale.customerPhone || '',
-              totalDebt: 0
-            });
-          }
-          grouped.get(key)!.totalDebt += sale.totalAmount || 0;
-        }
-        this.existingDebtors = Array.from(grouped.values());
-      }
-    });
-  }
-
   onCustomerNameChange(value: string): void {
-    this.checkDuplicatePhone();
-    if (!value || value.trim().length < 2) {
-      this.filteredDebtors = [];
-      this.showSuggestions = false;
-      return;
-    }
-    const term = value.trim().toLowerCase();
-    this.filteredDebtors = this.existingDebtors.filter(d =>
-      d.name.toLowerCase().includes(term) ||
-      d.phone.includes(term)
-    );
-    this.showSuggestions = this.filteredDebtors.length > 0;
-  }
-
-  selectDebtor(debtor: { name: string; phone: string; totalDebt: number }): void {
-    this.customerName = debtor.name;
-    this.customerPhone = debtor.phone;
-    this.showSuggestions = false;
-    this.filteredDebtors = [];
+    this.account = null;
+    this.names.next(value.trim());
   }
 
   onPhoneChange(value: string): void {
-    const digits = value.replace(/\D/g, '');
-    if (digits.length <= 2) {
-      this.customerPhone = digits.length > 0 ? '(' + digits : '';
-    } else if (digits.length <= 7) {
-      this.customerPhone = '(' + digits.substring(0, 2) + ') ' + digits.substring(2);
-    } else if (digits.length <= 11) {
-      this.customerPhone = '(' + digits.substring(0, 2) + ') ' + digits.substring(2, 7) + '-' + digits.substring(7);
-    } else {
-      this.customerPhone = '(' + digits.substring(0, 2) + ') ' + digits.substring(2, 7) + '-' + digits.substring(7, 11);
-    }
-    this.checkDuplicatePhone();
+    this.customerPhone = formatPhoneInput(value);
+    if (this.account?.phone && phoneDigits(this.account.phone) !== phoneDigits(value)) this.account = null;
+    this.phoneOwner = null;
+    this.phones.next(this.customerPhone);
   }
 
-  private checkDuplicatePhone(): void {
-    this.duplicatePhoneWarning = '';
-    const phoneDigits = this.customerPhone.replace(/\D/g, '');
-    if (phoneDigits.length < 10) return;
-
-    const match = this.existingDebtors.find(d => {
-      const existingDigits = d.phone.replace(/\D/g, '');
-      return existingDigits === phoneDigits;
+  pickCustomer(customer: CustomerSummary): void {
+    this.suggestions = [];
+    this.customers.get(customer.id).subscribe({
+      next: account => this.useAccount(account),
+      error: () => {
+        this.customerName = customer.name;
+        this.customerPhone = customer.phone ?? this.customerPhone;
+      },
     });
+  }
 
-    if (match) {
-      const currentName = this.customerName.trim().toLowerCase();
-      const matchName = match.name.trim().toLowerCase();
-      if (currentName && matchName !== currentName) {
-        this.duplicatePhoneWarning = `Este telefone já está cadastrado para "${match.name}" com dívida de R$ ${this.formatMoney(match.totalDebt)}. Verifique se é o mesmo cliente.`;
-      } else {
-        this.duplicatePhoneWarning = `Cliente "${match.name}" já possui dívida de R$ ${this.formatMoney(match.totalDebt)} neste telefone.`;
-      }
+  private useAccount(account: CustomerAccount): void {
+    this.account = account;
+    this.customerName = account.name;
+    this.customerPhone = account.phone ?? this.customerPhone;
+    this.suggestions = [];
+    this.phoneOwner = null;
+    this.crediarioError = '';
+  }
+
+  documentLabel(): string {
+    return cleanDocument(this.account?.document).length === 14 ? 'CNPJ' : 'CPF';
+  }
+
+  useDocument(): void {
+    this.customerCpf = formatDocument(this.account?.document);
+  }
+
+  private async creditAllowed(amount: number): Promise<boolean> {
+    this.creditError = '';
+    const customer = this.customerName.trim();
+    if (!this.managerApproval.creditNeedsApproval()) {
+      this.creditApproval = null;
+      return true;
     }
+    if (creditApprovalCovers(this.creditApproval, amount, customer)) return true;
+    this.creditApproval = null;
+    const answer = await this.managerApproval.askCredit(amount, customer);
+    if (answer.status === 'approved') {
+      this.creditApproval = { id: answer.approval.id, amount, customer };
+      return true;
+    }
+    this.creditError = answer.status === 'offline'
+      ? 'Sem internet não dá para conferir o PIN do gerente. Receba de outra forma ou espere a conexão voltar.'
+      : 'Fiado não liberado. Peça o PIN do gerente ou receba de outra forma.';
+    return false;
   }
 
   isPhoneValid(): boolean {
-    if (!this.customerPhone || !this.customerPhone.trim()) return true;
-    const digits = this.customerPhone.replace(/\D/g, '');
-    return digits.length === 10 || digits.length === 11;
+    return !this.customerPhone.trim() || isCompletePhone(this.customerPhone);
   }
 
   addPayment(): void {
@@ -965,14 +996,19 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
       return;
     }
     const cpfDigits = cleanDocument(this.customerCpf);
-    const hasCrediario = this.payments.some(p => p.method === 'CREDIARIO');
+    const credit = round2(this.payments.filter(p => p.method === 'CREDIARIO').reduce((sum, p) => sum + p.amount, 0));
+    this.creditError = '';
+    if (credit > 0 && !(await this.creditAllowed(credit))) return;
+    const identified = credit > 0 || !!this.account;
     const confirmation: PaymentConfirmation = {
       payments: [...this.payments],
       discount: this.discount,
       surcharge: this.surcharge,
       ...(this.approval ? { approvalId: this.approval.id } : {}),
-      ...(hasCrediario && this.customerName.trim() ? { customerName: this.customerName.trim() } : {}),
-      ...(hasCrediario && this.customerPhone.trim() ? { customerPhone: this.customerPhone.trim() } : {}),
+      ...(this.creditApproval ? { creditApprovalId: this.creditApproval.id } : {}),
+      ...(this.account ? { customerId: this.account.id } : {}),
+      ...(identified && this.customerName.trim() ? { customerName: this.customerName.trim() } : {}),
+      ...(identified && this.customerPhone.trim() ? { customerPhone: this.customerPhone.trim() } : {}),
       ...(cpfDigits ? { customerCpf: cpfDigits } : {})
     };
     this.paymentsConfirmed.emit(confirmation);
@@ -987,9 +1023,5 @@ export class PaymentModalComponent implements AfterViewInit, OnInit {
       'CREDIARIO': 'account_balance_wallet'
     };
     return icons[method] || 'payment';
-  }
-
-  private formatMoney(value: number): string {
-    return value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 }
