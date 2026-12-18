@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -52,6 +52,9 @@ import { ManagerPinDialogComponent } from '../../../approvals/manager-pin-dialog
 import { OfflineRemovalsService } from '../../../approvals/offline-removals.service';
 import { CustomerPickerComponent } from '../../../customers/customer-picker.component';
 import { ReceiveCreditComponent } from '../../../customers/receive-credit.component';
+import { PosHelpComponent } from '../pos-help/pos-help.component';
+import { PosSettingsService } from '../../pos-settings.service';
+import { METHOD_INFO, methodForKey } from '../../pos-settings';
 import { CreditReceipt, CustomerAccount, CustomerService } from '../../../customers/customer.service';
 import { receiptMessage } from '../../../customers/customer-rules';
 import { CartKeeperService, KeptCart } from '../../services/cart-keeper.service';
@@ -72,7 +75,7 @@ interface PixSaleContext {
   selector: 'app-pos-screen',
   imports: [
     CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent, ManagerPinDialogComponent,
-    CustomerPickerComponent, ReceiveCreditComponent,
+    CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent,
     MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
@@ -120,6 +123,21 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   showPaymentModal = false;
   initialPaymentMethod: PaymentMethodEnum | null = null;
+  quickCash = false;
+  showHelp = false;
+  receiptPrinted = false;
+  readonly posSettings = inject(PosSettingsService);
+  readonly receiptMode = computed(() => this.posSettings.settings().receiptPrint);
+  readonly paymentButtons = computed(() =>
+    this.posSettings.settings().paymentMethods.map(method => ({ method, ...METHOD_INFO[method] })));
+  readonly shortcutsBar = computed(() => [
+    { key: 'F1', label: 'Cliente' },
+    { key: 'F2', label: 'Alterar Qtd' },
+    { key: 'F3', label: 'Comanda' },
+    ...this.paymentButtons().map(m => ({ key: m.key, label: m.label })),
+    { key: 'Del', label: 'Remover' },
+    { key: 'Esc', label: 'Cancelar' },
+  ]);
   paymentErrorMessage = '';
   paymentProcessing = false;
 
@@ -183,6 +201,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.focusBarcode();
     this.loadProducts();
     this.loadPromotions();
+    this.posSettings.load();
     this.keptCart = this.cartKeeper.restore();
     this.loadApprovals();
     this.offlineQueue.start();
@@ -414,6 +433,9 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     if (this.handleOverlayKeys(event)) {
       return;
     }
+    if (this.handleExtraKeys(event)) {
+      return;
+    }
 
     if (this.showDropdown) {
       if (event.key === 'ArrowDown') {
@@ -446,24 +468,12 @@ export class PosScreenComponent implements OnInit, OnDestroy {
         this.openPreSaleModal();
         break;
       case 'F4':
-        event.preventDefault();
-        this.startPayment('CASH');
-        break;
       case 'F7':
-        event.preventDefault();
-        this.startPayment('CREDIT_CARD');
-        break;
       case 'F8':
-        event.preventDefault();
-        this.startPayment('DEBIT_CARD');
-        break;
       case 'F9':
-        event.preventDefault();
-        this.startPayment('PIX');
-        break;
       case 'F10':
         event.preventDefault();
-        this.startPayment('CREDIARIO');
+        this.startPaymentByKey(event.key);
         break;
       case 'Delete':
         event.preventDefault();
@@ -477,8 +487,87 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     }
   }
 
+  private handleExtraKeys(event: KeyboardEvent): boolean {
+    if (event.key === '?' && this.typingOutsideBarcode(event) === false) {
+      event.preventDefault();
+      this.openHelp();
+      return true;
+    }
+    if (event.key === 'Enter' && event.ctrlKey) {
+      event.preventDefault();
+      this.payExactCash();
+      return true;
+    }
+    return false;
+  }
+
+  private typingOutsideBarcode(event: KeyboardEvent): boolean {
+    const target = event.target as HTMLElement | null;
+    const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+    return typing && target !== this.barcodeInput?.nativeElement;
+  }
+
+  private handleReceiptKeys(event: KeyboardEvent): boolean {
+    if (!this.showReceiptModal || this.showPaymentModal || this.typingOutsideBarcode(event)) {
+      return false;
+    }
+    if (this.barcodeInput?.nativeElement?.value) {
+      return false;
+    }
+    const key = event.key.toLowerCase();
+    const asking = this.receiptMode() === 'ASK';
+    if (asking && key === 's') {
+      event.preventDefault();
+      this.printReceipt();
+      return true;
+    }
+    if ((asking && key === 'n') || (event.key === 'Enter' && !event.ctrlKey)) {
+      event.preventDefault();
+      this.closeReceiptModal();
+      return true;
+    }
+    return false;
+  }
+
+  openHelp(): void {
+    this.showHelp = true;
+  }
+
+  closeHelp(): void {
+    this.showHelp = false;
+    this.focusBarcode();
+  }
+
+  private startPaymentByKey(key: string): void {
+    const match = methodForKey(key, this.posSettings.settings());
+    if (!match) return;
+    if (!match.enabled) {
+      this.showStatus(`${METHOD_INFO[match.method].label} está desligado nas preferências do caixa.`, 'info');
+      return;
+    }
+    this.startPayment(match.method);
+  }
+
+  private payExactCash(): void {
+    if (!this.posSettings.settings().paymentMethods.includes('CASH')) {
+      this.showStatus('Dinheiro está desligado nas preferências do caixa.', 'info');
+      return;
+    }
+    this.startPayment('CASH', true);
+  }
+
   private handleOverlayKeys(event: KeyboardEvent): boolean {
     if (this.managerApproval.prompt()) {
+      return true;
+    }
+    if (this.showHelp) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.closeHelp();
+      }
+      return true;
+    }
+    if (this.handleReceiptKeys(event)) {
       return true;
     }
     if (this.cashBar?.dialogOpen || this.pixCharge || this.showCustomerPicker || this.receivingCredit) {
@@ -1038,7 +1127,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.focusBarcode();
   }
 
-  startPayment(method: PaymentMethodEnum): void {
+  startPayment(method: PaymentMethodEnum, quickCash = false): void {
     if (this.cart.length === 0) {
       this.showStatus('Carrinho vazio. Adicione produtos antes de finalizar.', 'error');
       return;
@@ -1049,6 +1138,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       return;
     }
     this.recalculateTotal();
+    this.quickCash = quickCash;
     this.initialPaymentMethod = method;
     this.paymentErrorMessage = '';
     this.paymentProcessing = false;
@@ -1175,8 +1265,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.receiptLines = buildSaleReceipt(receipt, { operator: this.loggedInUsername });
     this.nfce = null;
     this.nfceError = '';
-    this.showPaymentModal = false;
-    this.showReceiptModal = true;
+    this.openReceipt();
     this.clearCart();
     this.hasOutOfStockItems = false;
   }
@@ -1198,8 +1287,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     this.receiptLines = buildSaleReceipt(result, { operator: this.loggedInUsername });
     this.nfce = null;
     this.nfceError = '';
-    this.showPaymentModal = false;
-    this.showReceiptModal = true;
+    this.openReceipt();
     this.nfceCpf = result.customerCpf ?? '';
     if (this.canIssueNfce && result.id) {
       this.watchNfce(result.id);
@@ -1322,11 +1410,13 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   closePaymentModal(): void {
     this.showPaymentModal = false;
+    this.quickCash = false;
     this.focusBarcode();
   }
 
   closeReceiptModal(): void {
     this.showReceiptModal = false;
+    this.receiptPrinted = false;
     this.lastSale = null;
     this.nfce = null;
     this.nfceError = '';
@@ -1339,6 +1429,21 @@ export class PosScreenComponent implements OnInit, OnDestroy {
 
   printReceipt(): void {
     printMatrix(this.receiptLines, 'Comprovante de venda');
+    this.receiptPrinted = true;
+    setTimeout(() => {
+      globalThis.focus();
+      this.focusBarcode();
+    }, 150);
+  }
+
+  private openReceipt(): void {
+    this.receiptPrinted = false;
+    this.showPaymentModal = false;
+    this.quickCash = false;
+    this.showReceiptModal = true;
+    if (this.receiptMode() === 'ALWAYS') {
+      this.printReceipt();
+    }
   }
 
   focusBarcode(): void {
