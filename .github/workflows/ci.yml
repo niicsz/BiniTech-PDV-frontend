@@ -50,6 +50,9 @@ jobs:
       - name: Test offline sales
         run: npm run test:offline
 
+      - name: Testes da ajuda e das novidades
+        run: npm run test:ajuda
+
       - name: Test promotions
         run: npm run test:promocoes
 

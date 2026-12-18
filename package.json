@@ -12,6 +12,7 @@
     "test:planos": "node --experimental-strip-types --test tests/planos.test.mjs",
     "test:encomendas": "node --experimental-strip-types --test tests/encomendas.test.mjs",
     "test:offline": "node --experimental-strip-types --test tests/vendas-offline.test.mjs",
+    "test:ajuda": "node --experimental-strip-types --test tests/ajuda.test.mjs",
     "test:liberacao": "node --experimental-strip-types --test tests/liberacao.test.mjs",
     "test:lojas": "node --experimental-strip-types --test tests/lojas.test.mjs",
     "test:clientes": "node --experimental-strip-types --test tests/clientes.test.mjs",
