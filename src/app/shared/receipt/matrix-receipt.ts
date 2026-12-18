@@ -1,7 +1,7 @@
 import { creditReceivedCash } from '../utils/cash';
-import { CashSessionDTO, PreSaleDTO, RefundMethod, SaleDTO, SaleItemDTO, SaleReturnDTO } from '../models/api.models';
+import type { CashSessionDTO, PreSaleDTO, RefundMethod, SaleDTO, SaleItemDTO, SaleReturnDTO } from '../models/api.models';
 import { cleanDocument, formatDocument } from '../utils/documento';
-import { ProductUnit, formatQuantity, isWeighed } from '../utils/quantity';
+import { type ProductUnit, formatQuantity, isWeighed } from '../utils/quantity';
 
 export const MATRIX_COLUMNS = 48;
 
@@ -44,19 +44,19 @@ export function money(value: number | null | undefined): string {
   return (value ?? 0).toFixed(2).replace('.', ',');
 }
 
-function center(text: string, width: number): string {
+export function center(text: string, width: number): string {
   const value = text.slice(0, width);
   const left = Math.floor((width - value.length) / 2);
   return ' '.repeat(left) + value;
 }
 
-function columns(left: string, right: string, width: number): string {
+export function columns(left: string, right: string, width: number): string {
   const available = width - right.length - 1;
   const leftPart = left.length > available ? left.slice(0, available) : left;
   return leftPart + ' '.repeat(width - leftPart.length - right.length) + right;
 }
 
-function wrap(text: string, width: number, indent = ''): string[] {
+export function wrap(text: string, width: number, indent = ''): string[] {
   const words = text.split(' ');
   const lines: string[] = [];
   let current = '';
@@ -76,7 +76,7 @@ function wrap(text: string, width: number, indent = ''): string[] {
   return lines;
 }
 
-function formatDate(timestamp?: string): string {
+export function formatDate(timestamp?: string): string {
   if (!timestamp) return '';
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return '';
@@ -398,7 +398,7 @@ export function buildPreSaleTicket(preSale: PreSaleDTO, options: ReceiptOptions 
   return lines;
 }
 
-export function printMatrix(lines: string[], title = 'Comprovante'): void {
+export function printMatrix(lines: string[], title = 'Comprovante', copies = 1): void {
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.style.position = 'fixed';
@@ -421,11 +421,15 @@ export function printMatrix(lines: string[], title = 'Comprovante'): void {
     '@page { margin: 4mm; }',
     'html, body { margin: 0; padding: 0; background: #fff; color: #000; }',
     'pre { margin: 0; font-family: "Courier New", Courier, monospace; font-size: 12px; line-height: 1.25; white-space: pre; }',
+    'pre + pre { break-before: page; page-break-before: always; }',
   ].join('\n');
   doc.head.append(meta, style);
-  const pre = doc.createElement('pre');
-  pre.textContent = lines.join('\n');
-  doc.body.replaceChildren(pre);
+  const pages = Array.from({ length: Math.max(1, Math.floor(copies)) }, () => {
+    const pre = doc.createElement('pre');
+    pre.textContent = lines.join('\n');
+    return pre;
+  });
+  doc.body.replaceChildren(...pages);
   const win = frame.contentWindow;
   setTimeout(() => {
     win?.focus();
