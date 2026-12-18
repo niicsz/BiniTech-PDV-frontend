@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARTICLES, NEWS } from '../src/app/help/help-content.ts';
+import content from '../src/app/help/help-content.json' with { type: 'json' };
 import { formatNewsDate, hasUnseen, isNew, latestNewsDate, searchArticles } from '../src/app/help/help-rules.ts';
+
+const NEWS = content.news;
+const ARTICLES = content.articles;
 
 test('as novidades têm data válida, id único e vêm da mais nova para a mais antiga', () => {
   assert.ok(NEWS.every(n => /^\d{4}-\d{2}-\d{2}$/.test(n.date) && !Number.isNaN(Date.parse(n.date))));
