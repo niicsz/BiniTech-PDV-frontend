@@ -11,7 +11,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { creditApprovalCovers, formatPhoneInput, isCompletePhone, phoneDigits } from '../../../customers/customer-rules';
 import { CustomerAccount, CustomerService, CustomerSummary } from '../../../customers/customer.service';
 import { PaymentDTO, PaymentMethodEnum } from '../../../shared/models/api.models';
-import { cleanDocument, formatDocument, isValidDocument } from '../../../shared/utils/documento';
+import { cleanDocument, formatDocument, isValidDocument } from '../../../shared/utils/documento';import { serviceFeeAmount } from '../../pos-settings';
+
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -66,7 +67,7 @@ interface DiscountApproval {
             <strong class="total-amount">R$ {{ finalTotal() | number:'1.2-2' }}</strong>
           </div>
 
-          <div class="adjustment-lines" *ngIf="discount > 0 || surcharge > 0">
+          <div class="adjustment-lines" *ngIf="discount > 0 || surcharge > 0 || serviceFeePercent > 0">
             <div class="summary-line">
               <span>Produtos</span>
               <strong>R$ {{ total | number:'1.2-2' }}</strong>
@@ -78,6 +79,13 @@ interface DiscountApproval {
             <div class="summary-line" *ngIf="surcharge > 0">
               <span>Acréscimo</span>
               <strong class="text-danger">+ R$ {{ surcharge | number:'1.2-2' }}</strong>
+            </div>
+            <div class="summary-line service-fee" *ngIf="serviceFeePercent > 0">
+              <span>
+                Taxa de serviço ({{ serviceFeePercent | number:'1.0-2' }}%)
+                <button type="button" class="fee-toggle" (click)="toggleServiceFee()">{{ serviceFeeOn ? 'Tirar a taxa' : 'Cobrar a taxa' }}</button>
+              </span>
+              <strong [class.text-danger]="serviceFeeOn">{{ serviceFeeOn ? '+ R$ ' + (serviceFee() | number:'1.2-2') : 'sem taxa' }}</strong>
             </div>
           </div>
 
@@ -397,6 +405,8 @@ interface DiscountApproval {
       border-radius: var(--radius);
     }
     .adjustment-section { margin-bottom: 16px; }
+    .service-fee span { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .fee-toggle { border: 0; background: none; padding: 0; color: var(--primary); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; }
     .adjustment-toggle {
       width: 100%;
       display: flex;
@@ -670,6 +680,8 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
   @Input() customer: CustomerAccount | null = null;
   @Input() methods: PaymentMethodEnum[] | null = null;
   @Input() quickCash = false;
+  @Input() serviceFeePercent = 0;
+  serviceFeeOn = true;
 
   @Output() paymentsConfirmed = new EventEmitter<PaymentConfirmation>();
   @Output() cancel = new EventEmitter<void>();
@@ -769,7 +781,16 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
   }
 
   finalTotal(): number {
-    return round2(this.total - this.discount + this.surcharge);
+    return round2(this.total - this.discount + this.surcharge + this.serviceFee());
+  }
+
+  serviceFee(): number {
+    return this.serviceFeeOn ? serviceFeeAmount(this.total, this.discount, this.serviceFeePercent) : 0;
+  }
+
+  toggleServiceFee(): void {
+    this.serviceFeeOn = !this.serviceFeeOn;
+    this.refreshSelectedAmount();
   }
 
   openAdjustment(): void {
@@ -1018,7 +1039,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
     const confirmation: PaymentConfirmation = {
       payments: [...this.payments],
       discount: this.discount,
-      surcharge: this.surcharge,
+      surcharge: round2(this.surcharge + this.serviceFee()),
       ...(this.approval ? { approvalId: this.approval.id } : {}),
       ...(this.creditApproval ? { creditApprovalId: this.creditApproval.id } : {}),
       ...(this.account ? { customerId: this.account.id } : {}),
