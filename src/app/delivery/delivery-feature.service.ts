@@ -1,10 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, Subscription, catchError, finalize, interval, map, of, shareReplay, startWith, switchMap, tap } from 'rxjs';
 import { DeliveryService, DeliverySettings } from './delivery.service';
+import { OrderAlertsService } from './order-alerts.service';
 
 @Injectable({ providedIn: 'root' })
 export class DeliveryFeatureService {
   private readonly deliveryService = inject(DeliveryService);
+  private readonly alerts = inject(OrderAlertsService);
   private readonly settings = signal<DeliverySettings | null>(null);
   private readonly available = signal(false);
   private pending: Observable<boolean> | null = null;
@@ -56,6 +58,7 @@ export class DeliveryFeatureService {
   reset(): void {
     this.polling?.unsubscribe();
     this.polling = null;
+    this.alerts.reset();
     this.settings.set(null);
     this.available.set(false);
     this.newOrders.set(0);
@@ -71,7 +74,9 @@ export class DeliveryFeatureService {
         switchMap(() => this.deliveryService.listOrders('RECEIVED').pipe(catchError(() => of(null)))),
       )
       .subscribe((orders) => {
-        if (orders) this.newOrders.set(orders.length);
+        if (!orders) return;
+        this.newOrders.set(orders.length);
+        this.alerts.handle(orders, this.settings()?.storeName ?? null);
       });
   }
 }

@@ -17,6 +17,7 @@
     "test:clientes": "node --experimental-strip-types --test tests/clientes.test.mjs",
     "test:curva-abc": "node --experimental-strip-types --test tests/curva-abc.test.mjs",
     "test:promocoes": "node --experimental-strip-types --test tests/promocoes.test.mjs",
+    "test:pedidos": "node --experimental-strip-types --import ./tests/support/ts-resolve.mjs --test tests/pedidos.test.mjs",
     "lint": "ng lint"
   },
   "private": true,
