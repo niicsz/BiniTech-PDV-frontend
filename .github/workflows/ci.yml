@@ -47,6 +47,9 @@ jobs:
       - name: Test scheduled orders
         run: npm run test:encomendas
 
+      - name: Testes do resumo por canal
+        run: npm run test:canais
+
       - name: Test offline sales
         run: npm run test:offline
 
