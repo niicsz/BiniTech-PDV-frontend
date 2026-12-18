@@ -17,6 +17,7 @@ import { NfceQuestionComponent } from './fiscal/nfce-question.component';
 import { FiscalFeatureService } from './fiscal/fiscal-feature.service';
 import { PixFeatureService } from './pix/pix-feature.service';
 import { DeliveryFeatureService } from './delivery/delivery-feature.service';
+import { NewsService } from './help/news.service';
 import { CookieConsentComponent } from './shared/components/cookie-consent.component';
 import { SaleService } from './pos/services/sale.service';
 import { SeoService } from './core/seo.service';
@@ -140,6 +141,11 @@ import { StoreService } from './stores/store.service';
               <button mat-icon-button matTooltip="Verificação em duas etapas" aria-label="Verificação em duas etapas" routerLink="/security" class="action-btn">
                 <mat-icon>shield</mat-icon>
                 <span class="action-label">Verificação em duas etapas</span>
+              </button>
+              <button mat-icon-button matTooltip="Ajuda e novidades" aria-label="Ajuda e novidades" [routerLink]="newsService.showDot() ? '/novidades' : '/ajuda'" class="action-btn help-btn">
+                <mat-icon>help_outline</mat-icon>
+                @if (newsService.showDot()) { <span class="news-dot" aria-label="Tem novidade"></span> }
+                <span class="action-label">Ajuda e novidades</span>
               </button>
               <button mat-icon-button matTooltip="Configurações" aria-label="Configurações" (click)="showSettings = true" class="action-btn">
                 <mat-icon>settings</mat-icon>
@@ -356,6 +362,8 @@ import { StoreService } from './stores/store.service';
       flex-shrink: 0;
       gap: 2px;
     }
+    .help-btn { position: relative; }
+    .news-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); }
     .action-btn {
       color: rgba(255, 255, 255, 0.55) !important;
       transition: color 0.2s, background 0.2s;
@@ -725,6 +733,7 @@ export class AppComponent implements OnInit {
   private analytics = inject(AnalyticsService);
   readonly fiscalFeature = inject(FiscalFeatureService);
   readonly deliveryFeature = inject(DeliveryFeatureService);
+  readonly newsService = inject(NewsService);
   readonly storeService = inject(StoreService);
   private readonly pixFeature = inject(PixFeatureService);
   private readonly platformId = inject(PLATFORM_ID);
@@ -837,6 +846,7 @@ export class AppComponent implements OnInit {
     if (!this.authService.isLoggedIn() || this.authService.isSuperAdmin() || this.isPublicRoute()) return;
     this.fiscalFeature.ensureLoaded().subscribe();
     this.deliveryFeature.ensureLoaded().subscribe();
+    this.newsService.load();
     if (this.authService.canManageTenantUsers()) this.storeService.ensureLoaded().subscribe({ error: () => {} });
   }
 
@@ -898,6 +908,7 @@ export class AppComponent implements OnInit {
   }
 
   onLogout(): void {
+    this.newsService.reset();
     this.fiscalFeature.reset();
     this.deliveryFeature.reset();
     this.pixFeature.reset();
