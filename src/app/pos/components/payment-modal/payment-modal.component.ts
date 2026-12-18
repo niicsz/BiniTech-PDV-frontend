@@ -754,7 +754,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
         this.selectMethod(this.initialMethod!);
         if (this.quickCash && this.initialMethod === 'CASH') {
           this.exactCash();
-          this.confirmAll();
+          void this.confirmAll();
         }
       }, 50);
     }

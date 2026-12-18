@@ -26,11 +26,11 @@ export const METHOD_INFO: Record<PaymentMethodEnum, MethodInfo> = {
 
 export const DEFAULT_POS_SETTINGS: PosSettings = { receiptPrint: 'ASK', paymentMethods: [...ALL_METHODS] };
 
-const RECEIPT_MODES: ReceiptPrint[] = ['ASK', 'ALWAYS', 'NEVER'];
+const RECEIPT_MODES = new Set<ReceiptPrint>(['ASK', 'ALWAYS', 'NEVER']);
 
 export function normalizeSettings(raw: unknown): PosSettings {
   const value = raw && typeof raw === 'object' ? (raw as Partial<PosSettings>) : {};
-  const receiptPrint = RECEIPT_MODES.includes(value.receiptPrint as ReceiptPrint) ? (value.receiptPrint as ReceiptPrint) : 'ASK';
+  const receiptPrint = RECEIPT_MODES.has(value.receiptPrint as ReceiptPrint) ? (value.receiptPrint as ReceiptPrint) : 'ASK';
   const methods = Array.isArray(value.paymentMethods)
     ? value.paymentMethods.filter((method, index, list) => ALL_METHODS.includes(method) && list.indexOf(method) === index)
     : [];
