@@ -215,6 +215,7 @@ function cashSalesLines(session: CashSessionDTO, width: number): string[] {
   const lines = [
     columns('Vendas', String(summary?.salesCount ?? 0), width),
     columns('Total vendido', money(summary?.salesTotal), width),
+    ...printedChannels(session, width),
   ];
   if ((summary?.discountTotal ?? 0) > 0) lines.push(columns('Descontos', `- ${money(summary?.discountTotal)}`, width));
   if ((summary?.surchargeTotal ?? 0) > 0) lines.push(columns('Acrescimos', `+ ${money(summary?.surchargeTotal)}`, width));
@@ -223,6 +224,15 @@ function cashSalesLines(session: CashSessionDTO, width: number): string[] {
     lines.push(columns(PAYMENT_LABELS[entry.method] ?? plain(entry.method), money(entry.amount), width));
   }
   return lines;
+}
+
+function printedChannels(session: CashSessionDTO, width: number): string[] {
+  const channels = session.summary?.channels ?? [];
+  if (!channels.some(entry => entry.channel === 'DELIVERY' && entry.salesCount > 0)) return [];
+  return ['COUNTER', 'DELIVERY']
+    .map(channel => channels.find(entry => entry.channel === channel && entry.salesCount > 0))
+    .filter(entry => !!entry)
+    .map(entry => columns(`  ${entry!.channel === 'DELIVERY' ? 'Delivery' : 'Balcao'} (${entry!.salesCount})`, money(entry!.salesTotal), width));
 }
 
 function differenceLabel(difference: number): string {
