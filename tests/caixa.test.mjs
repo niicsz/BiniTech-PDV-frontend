@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  ALL_METHODS, DEFAULT_POS_SETTINGS, editorRows, filterShortcuts, methodForKey, moveRow, normalizeSettings, rowsToSettings, shortcutGroups,
+  ALL_METHODS, DEFAULT_POS_SETTINGS, editorRows, feePercent, filterShortcuts, methodForKey, moveRow, normalizeSettings, rowsToSettings,
+  serviceFeeAmount, shortcutGroups,
 } from '../src/app/pos/pos-settings.ts';
 
 test('preferências inválidas ou vazias voltam ao padrão de hoje', () => {
   assert.deepEqual(normalizeSettings(null), DEFAULT_POS_SETTINGS);
   assert.deepEqual(normalizeSettings({ receiptPrint: 'TALVEZ', paymentMethods: [] }), DEFAULT_POS_SETTINGS);
-  assert.deepEqual(normalizeSettings({ receiptPrint: 'NEVER', paymentMethods: ['PIX', 'BOLETO', 'PIX', 'CASH'] }), {
-    receiptPrint: 'NEVER', paymentMethods: ['PIX', 'CASH'],
+  assert.deepEqual(normalizeSettings({ receiptPrint: 'NEVER', paymentMethods: ['PIX', 'BOLETO', 'PIX', 'CASH'], serviceFeePercent: 10 }), {
+    receiptPrint: 'NEVER', paymentMethods: ['PIX', 'CASH'], serviceFeePercent: 10,
   });
 });
 
@@ -20,7 +21,7 @@ test('o editor mostra as ligadas na ordem salva e as desligadas no fim', () => {
   assert.equal(moveRow(rows, 0, -1), rows);
   assert.equal(moveRow(rows, 4, 1), rows);
   const turnedOn = moved.map(r => (r.method === 'CREDIARIO' ? { ...r, on: true } : r));
-  assert.deepEqual(rowsToSettings(turnedOn, 'ALWAYS'), { receiptPrint: 'ALWAYS', paymentMethods: ['CASH', 'PIX', 'CREDIARIO'] });
+  assert.deepEqual(rowsToSettings(turnedOn, 'ALWAYS', 12.5), { receiptPrint: 'ALWAYS', paymentMethods: ['CASH', 'PIX', 'CREDIARIO'], serviceFeePercent: 12.5 });
 });
 
 test('cada forma mantém a sua tecla, e a desligada é reconhecida para avisar', () => {
@@ -45,4 +46,14 @@ test('a lista de atalhos segue as preferências e a busca ignora acento', () => 
   assert.deepEqual(cash.map(g => g.items.map(i => i.keys)), [['Ctrl + Enter']]);
   assert.equal(filterShortcuts(ask, '  ').length, ask.length);
   assert.deepEqual(filterShortcuts(ask, 'comanda').flatMap(g => g.items.map(i => i.keys)), ['F3']);
+});
+
+test('a taxa de serviço vale de 0% a 30% e é calculada sobre os produtos menos o desconto', () => {
+  assert.deepEqual([10, 12.345, 0, 30, 30.01, -1, '10', null].map(feePercent), [10, 12.35, 0, 30, 0, 0, 0, 0]);
+  assert.equal(serviceFeeAmount(100, 0, 10), 10);
+  assert.equal(serviceFeeAmount(100, 20, 10), 8);
+  assert.equal(serviceFeeAmount(33.33, 0, 10), 3.33);
+  assert.equal(serviceFeeAmount(10.05, 0, 10), 1.01);
+  assert.equal(serviceFeeAmount(100, 0, 0), 0);
+  assert.equal(serviceFeeAmount(10, 20, 10), 0);
 });
