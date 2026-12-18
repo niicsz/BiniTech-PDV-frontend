@@ -69,7 +69,7 @@ export class OrderAlertsService {
 
   chime(): void {
     const context = this.context();
-    if (!context || context.state !== 'running') {
+    if (context?.state !== 'running') {
       this.soundBlocked.set(true);
       return;
     }
