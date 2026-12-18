@@ -44,6 +44,9 @@ jobs:
       - name: Test annual plan copy
         run: npm run test:planos
 
+      - name: Testes do texto da nota
+        run: npm run test:nota
+
       - name: Test scheduled orders
         run: npm run test:encomendas
 

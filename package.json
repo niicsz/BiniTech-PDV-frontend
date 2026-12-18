@@ -10,6 +10,7 @@
     "test:rotas": "node --experimental-strip-types --test tests/rotas-publicas.test.mjs",
     "test:simples": "node --experimental-strip-types --test tests/simples.test.mjs",
     "test:planos": "node --experimental-strip-types --test tests/planos.test.mjs",
+    "test:nota": "node --experimental-strip-types --test tests/nota.test.mjs",
     "test:encomendas": "node --experimental-strip-types --test tests/encomendas.test.mjs",
     "test:offline": "node --experimental-strip-types --test tests/vendas-offline.test.mjs",
     "test:liberacao": "node --experimental-strip-types --test tests/liberacao.test.mjs",
