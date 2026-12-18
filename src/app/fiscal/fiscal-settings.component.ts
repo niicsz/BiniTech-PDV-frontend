@@ -13,6 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FiscalIssuer, FiscalIssuerRequest, FiscalService } from './fiscal.service';
 import { SimplesSettingsComponent } from './simples-settings.component';
+import { FOOTER_MAX, FOOTER_VARIABLES, complementaryPreview } from './nota-rules';
 
 function emptyForm(): FiscalIssuerRequest {
   return {
@@ -40,6 +41,8 @@ function emptyForm(): FiscalIssuerRequest {
     defaultCsosn: '102',
     autoIssue: true,
     contingencyEnabled: true,
+    footerMessage: '',
+    showOperator: false,
   };
 }
 
@@ -193,6 +196,19 @@ function emptyForm(): FiscalIssuerRequest {
             </mat-slide-toggle>
           </div>
 
+          <div class="nota-texto">
+            <mat-form-field appearance="outline" class="full">
+              <mat-label>Mensagem no rodapé da nota</mat-label>
+              <textarea matInput rows="2" name="footerMessage" [maxlength]="footerMax" [(ngModel)]="form.footerMessage"></textarea>
+              <mat-hint>Pode usar {{ footerVariables }}. Sai nas informações complementares da NFC-e.</mat-hint>
+              <mat-hint align="end">{{ (form.footerMessage || '').length }}/{{ footerMax }}</mat-hint>
+            </mat-form-field>
+            <mat-slide-toggle [(ngModel)]="form.showOperator" name="showOperator">Mostrar o nome do operador na nota</mat-slide-toggle>
+            @if (notaPreview()) {
+              <p class="preview"><strong>Como sai na nota</strong> (exemplo com a operadora Maria): {{ notaPreview() }}</p>
+            }
+          </div>
+
           <div class="actions">
             <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
               <mat-spinner *ngIf="saving()" diameter="18"></mat-spinner>
@@ -249,6 +265,9 @@ function emptyForm(): FiscalIssuerRequest {
     .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:14px 16px; margin-bottom:12px; }
     .grid .wide { grid-column:span 2; }
     .toggles { display:flex; flex-direction:column; gap:12px; }
+    .nota-texto { display:flex; flex-direction:column; gap:10px; margin-top:18px; }
+    .nota-texto .full { width:100%; }
+    .nota-texto .preview { margin:0; padding:10px 12px; border-radius:var(--radius); background:var(--surface-hover, rgba(0,0,0,.04)); font-family:var(--font-mono); font-size:13px; overflow-wrap:anywhere; }
     .status { display:flex; gap:12px; align-items:flex-start; background:var(--warning-bg); border:1.5px solid var(--accent);
       border-radius:var(--radius-md); padding:16px 20px; margin-bottom:22px; color:var(--text); }
     .status.ok { background:var(--success-bg); border-color:var(--success); }
@@ -266,6 +285,15 @@ function emptyForm(): FiscalIssuerRequest {
   `]
 })
 export class FiscalSettingsComponent implements OnInit {
+  readonly footerMax = FOOTER_MAX;
+  readonly footerVariables = FOOTER_VARIABLES;
+
+  notaPreview(): string {
+    const store = this.form.nomeFantasia?.trim() || this.form.razaoSocial?.trim() || 'Sua loja';
+    const today = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    return complementaryPreview(this.form.footerMessage, !!this.form.showOperator, store, 'Maria', today);
+  }
+
   private readonly fiscalService = inject(FiscalService);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -339,6 +367,7 @@ export class FiscalSettingsComponent implements OnInit {
       defaultNcm: this.form.defaultNcm?.trim() || null,
       defaultCfop: this.form.defaultCfop?.trim() || null,
       defaultCsosn: this.form.defaultCsosn?.trim() || null,
+      footerMessage: this.form.footerMessage?.trim() || null,
     };
     this.fiscalService.saveIssuer(payload).subscribe({
       next: (issuer) => {
@@ -420,6 +449,8 @@ export class FiscalSettingsComponent implements OnInit {
       defaultCsosn: issuer.defaultCsosn ?? '102',
       autoIssue: issuer.autoIssue,
       contingencyEnabled: issuer.contingencyEnabled,
+      footerMessage: issuer.footerMessage ?? '',
+      showOperator: issuer.showOperator ?? false,
     };
   }
 

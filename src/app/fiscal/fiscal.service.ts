@@ -32,6 +32,8 @@ export interface FiscalIssuer {
   defaultCsosn: string | null;
   autoIssue: boolean;
   contingencyEnabled: boolean;
+  footerMessage?: string | null;
+  showOperator?: boolean;
   certificateHolder: string | null;
   certificateValidUntil: string | null;
   readyToIssue: boolean;
