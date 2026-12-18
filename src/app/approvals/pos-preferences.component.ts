@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { PosSettingsService } from '../pos/pos-settings.service';
-import { METHOD_INFO, MethodRow, ReceiptPrint, editorRows, moveRow, rowsToSettings } from '../pos/pos-settings';
+import { MAX_SERVICE_FEE, METHOD_INFO, MethodRow, ReceiptPrint, editorRows, feePercent, moveRow, rowsToSettings } from '../pos/pos-settings';
 
 @Component({
   selector: 'app-pos-preferences',
@@ -25,6 +25,14 @@ import { METHOD_INFO, MethodRow, ReceiptPrint, editorRows, moveRow, rowsToSettin
           </label>
         }
       </fieldset>
+
+      <h3>Taxa de serviço</h3>
+      <label class="fee">
+        <input type="number" name="serviceFee" min="0" [max]="maxFee" step="0.5" inputmode="decimal"
+               [ngModel]="serviceFee()" (ngModelChange)="serviceFee.set($event)" aria-label="Taxa de serviço em percentual" />
+        <span>% sobre os produtos</span>
+      </label>
+      <p class="hint">Para bar e lanchonete. O pagamento já vem com a taxa, e o caixa tira com um clique quando o cliente não quer pagar. Deixe 0 para não usar.</p>
 
       <h3>Formas de pagamento no caixa</h3>
       <p class="hint">Arraste ou use as setas para mudar a ordem dos botões. Desligue as que a loja não usa. A tecla de cada forma não muda.</p>
@@ -65,6 +73,8 @@ import { METHOD_INFO, MethodRow, ReceiptPrint, editorRows, moveRow, rowsToSettin
     .cdk-drag-preview { box-shadow:0 6px 18px rgba(0,0,0,.2); }
     .cdk-drag-placeholder { opacity:.3; }
     .row { margin-top:14px; }
+    .fee { display:flex; align-items:center; gap:8px; font-size:14px; }
+    .fee input { width:90px; min-height:40px; padding:0 10px; border:1.5px solid var(--border); border-radius:var(--radius); background:var(--surface); color:var(--text); font:inherit; text-align:right; }
   `],
 })
 export class PosPreferencesComponent implements OnInit {
@@ -78,6 +88,8 @@ export class PosPreferencesComponent implements OnInit {
     { value: 'NEVER', label: 'Nunca imprimir', hint: 'Não pergunta. O botão Imprimir continua lá para quando o cliente pedir.' },
   ];
   readonly receiptPrint = signal<ReceiptPrint>('ASK');
+  readonly serviceFee = signal<number | null>(0);
+  readonly maxFee = MAX_SERVICE_FEE;
   readonly rows = signal<MethodRow[]>([]);
   readonly saving = signal(false);
   readonly error = signal('');
@@ -87,6 +99,7 @@ export class PosPreferencesComponent implements OnInit {
       const settings = this.service.settings();
       if (this.saving()) return;
       this.receiptPrint.set(settings.receiptPrint);
+      this.serviceFee.set(settings.serviceFeePercent);
       this.rows.set(editorRows(settings));
     });
   }
@@ -110,7 +123,12 @@ export class PosPreferencesComponent implements OnInit {
   }
 
   save(): void {
-    const settings = rowsToSettings(this.rows(), this.receiptPrint());
+    const fee = Number(this.serviceFee() ?? 0);
+    if (!Number.isFinite(fee) || fee < 0 || fee > MAX_SERVICE_FEE) {
+      this.error.set(`A taxa de serviço precisa ficar entre 0% e ${MAX_SERVICE_FEE}%.`);
+      return;
+    }
+    const settings = rowsToSettings(this.rows(), this.receiptPrint(), feePercent(fee));
     if (settings.paymentMethods.length === 0) {
       this.error.set('Deixe pelo menos uma forma de pagamento ligada.');
       return;
