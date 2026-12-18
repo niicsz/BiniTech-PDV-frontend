@@ -5,6 +5,7 @@ export type ReceiptPrint = 'ASK' | 'ALWAYS' | 'NEVER';
 export interface PosSettings {
   receiptPrint: ReceiptPrint;
   paymentMethods: PaymentMethodEnum[];
+  serviceFeePercent: number;
 }
 
 export interface MethodInfo {
@@ -24,7 +25,8 @@ export const METHOD_INFO: Record<PaymentMethodEnum, MethodInfo> = {
   CREDIARIO: { label: 'Crediário', icon: 'account_balance_wallet', key: 'F10', css: 'crediario-btn' },
 };
 
-export const DEFAULT_POS_SETTINGS: PosSettings = { receiptPrint: 'ASK', paymentMethods: [...ALL_METHODS] };
+export const DEFAULT_POS_SETTINGS: PosSettings = { receiptPrint: 'ASK', paymentMethods: [...ALL_METHODS], serviceFeePercent: 0 };
+export const MAX_SERVICE_FEE = 30;
 
 const RECEIPT_MODES = new Set<ReceiptPrint>(['ASK', 'ALWAYS', 'NEVER']);
 
@@ -34,7 +36,17 @@ export function normalizeSettings(raw: unknown): PosSettings {
   const methods = Array.isArray(value.paymentMethods)
     ? value.paymentMethods.filter((method, index, list) => ALL_METHODS.includes(method) && list.indexOf(method) === index)
     : [];
-  return { receiptPrint, paymentMethods: methods.length > 0 ? methods : [...ALL_METHODS] };
+  return { receiptPrint, paymentMethods: methods.length > 0 ? methods : [...ALL_METHODS], serviceFeePercent: feePercent(value.serviceFeePercent) };
+}
+
+export function feePercent(value: unknown): number {
+  const number = typeof value === 'number' ? value : Number.NaN;
+  return Number.isFinite(number) && number >= 0 && number <= MAX_SERVICE_FEE ? Math.round(number * 100) / 100 : 0;
+}
+
+export function serviceFeeAmount(total: number, discount: number, percent: number): number {
+  const base = Math.max(0, total - discount);
+  return percent > 0 ? Math.round(((base * percent) / 100 + Number.EPSILON) * 100) / 100 : 0;
 }
 
 export interface MethodRow {
@@ -55,8 +67,8 @@ export function moveRow(rows: MethodRow[], index: number, delta: number): Method
   return next;
 }
 
-export function rowsToSettings(rows: MethodRow[], receiptPrint: ReceiptPrint): PosSettings {
-  return { receiptPrint, paymentMethods: rows.filter(row => row.on).map(row => row.method) };
+export function rowsToSettings(rows: MethodRow[], receiptPrint: ReceiptPrint, serviceFeePercent = 0): PosSettings {
+  return { receiptPrint, paymentMethods: rows.filter(row => row.on).map(row => row.method), serviceFeePercent };
 }
 
 export function methodForKey(key: string, settings: PosSettings): { method: PaymentMethodEnum; enabled: boolean } | null {
