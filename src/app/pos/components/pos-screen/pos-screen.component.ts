@@ -561,11 +561,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       return true;
     }
     if (this.showHelp) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        this.closeHelp();
-      }
-      return true;
+      return this.escapeTo(event, () => this.closeHelp());
     }
     if (this.handleReceiptKeys(event)) {
       return true;
@@ -574,36 +570,31 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       return true;
     }
     if (this.showOutOfStockModal) {
-      if (event.key === 'Escape') {
-        this.closeOutOfStockModal();
-        event.preventDefault();
-      }
-      return true;
+      return this.escapeTo(event, () => this.closeOutOfStockModal());
     }
     if (this.showLowStockAlert) {
-      if (event.key === 'Escape' || event.key === 'Enter') {
-        this.closeLowStockAlert();
-        event.preventDefault();
-      }
-      return true;
+      return this.escapeTo(event, () => this.closeLowStockAlert(), true);
     }
     if (this.showPreSaleModal) {
-      if (event.key === 'Escape') {
-        this.closePreSaleModal();
-        event.preventDefault();
-      }
-      return true;
+      return this.escapeTo(event, () => this.closePreSaleModal());
     }
     if (this.showPaymentModal || this.showReceiptModal) {
-      if (event.key === 'Escape') {
+      return this.escapeTo(event, () => {
         this.closePaymentModal();
         this.closeReceiptModal();
-        event.preventDefault();
-      }
-      return true;
+      });
     }
     return false;
   }
+
+  private escapeTo(event: KeyboardEvent, close: () => void, enterToo = false): boolean {
+    if (event.key === 'Escape' || (enterToo && event.key === 'Enter')) {
+      close();
+      event.preventDefault();
+    }
+    return true;
+  }
+
 
   hideDropdown(): void {
     this.cancelHideDropdown();
