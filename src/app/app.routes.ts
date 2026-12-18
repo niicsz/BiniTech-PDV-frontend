@@ -230,6 +230,20 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'ajuda',
+    title: 'Ajuda e novidades | BiniTech PDV',
+    data: seo({ title: 'Ajuda e novidades | BiniTech PDV', noindex: true }),
+    loadComponent: () => import('./help/help-center.component').then(m => m.HelpCenterComponent),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'novidades',
+    title: 'Ajuda e novidades | BiniTech PDV',
+    data: { ...seo({ title: 'Ajuda e novidades | BiniTech PDV', noindex: true }), tab: 'novidades' },
+    loadComponent: () => import('./help/help-center.component').then(m => m.HelpCenterComponent),
+    canActivate: [authGuard]
+  },
+  {
     path: 'liberacoes',
     title: 'Liberações do caixa | BiniTech PDV',
     data: seo({ title: 'Liberações do caixa | BiniTech PDV', noindex: true }),
