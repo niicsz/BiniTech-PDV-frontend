@@ -741,6 +741,42 @@
   }
 }
 
+.receipt-question {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 24px 0;
+  background: var(--surface);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+
+  &.done {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--success);
+  }
+}
+
+.receipt-action-btn kbd {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.8;
+}
+
+.help-shortcut {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
 .receipt-actions {
   display: flex;
   gap: 12px;

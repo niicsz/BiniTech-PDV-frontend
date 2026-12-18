@@ -6,6 +6,7 @@
     "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build",
     "test": "ng test",
+    "test:caixa": "node --experimental-strip-types --test tests/caixa.test.mjs",
     "test:auth": "node --experimental-strip-types --test tests/session-refresh.test.mjs",
     "test:rotas": "node --experimental-strip-types --test tests/rotas-publicas.test.mjs",
     "test:simples": "node --experimental-strip-types --test tests/simples.test.mjs",
