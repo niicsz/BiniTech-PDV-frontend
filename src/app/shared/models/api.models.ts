@@ -239,6 +239,14 @@ export interface PaymentTotalDTO {
   amount: number;
 }
 
+export type SaleChannel = 'COUNTER' | 'DELIVERY';
+
+export interface SalesChannelTotalDTO {
+  channel: SaleChannel;
+  salesCount: number;
+  salesTotal: number;
+}
+
 export interface CashSessionSummaryDTO {
   salesCount: number;
   salesTotal: number;
@@ -246,6 +254,7 @@ export interface CashSessionSummaryDTO {
   surchargeTotal: number;
   receivedByMethod: PaymentTotalDTO[];
   creditReceived?: PaymentTotalDTO[];
+  channels?: SalesChannelTotalDTO[];
   cashSales: number;
   cashRefunds: number;
   supplies: number;

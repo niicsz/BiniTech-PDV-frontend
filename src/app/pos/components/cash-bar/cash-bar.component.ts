@@ -12,7 +12,7 @@ import { CashMovementType, CashSessionDTO, PaymentMethodEnum } from '../../../sh
 import { CashSessionService } from '../../services/cash-session.service';
 import { OfflineSaleQueueService } from '../../services/offline-sale-queue.service';
 import { AuthService } from '../../../auth/services/auth.service';
-import { creditReceivedCash } from '../../../shared/utils/cash';
+import { channelLines, creditReceivedCash } from '../../../shared/utils/cash';
 import { buildCashSessionReport, printMatrix } from '../../../shared/receipt/matrix-receipt';
 
 type CashDialog = 'open' | 'movement' | 'close' | 'closed' | null;
@@ -140,6 +140,11 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
           <div class="summary">
             <div class="line"><span>Vendas</span><strong>{{ session.summary?.salesCount ?? 0 }}</strong></div>
             <div class="line"><span>Total vendido</span><strong>R$ {{ session.summary?.salesTotal ?? 0 | number: '1.2-2' }}</strong></div>
+          <div class="channels" *ngIf="channelLines(session.summary).length > 0">
+            <div class="line sub" *ngFor="let entry of channelLines(session.summary)">
+              <span>{{ entry.label }} ({{ entry.salesCount }} {{ entry.salesCount === 1 ? 'venda' : 'vendas' }})</span><span>R$ {{ entry.salesTotal | number: '1.2-2' }}</span>
+            </div>
+          </div>
             <div class="line sub" *ngFor="let entry of session.summary?.receivedByMethod ?? []">
               <span>{{ methodLabel(entry.method) }}</span><span>R$ {{ entry.amount | number: '1.2-2' }}</span>
             </div>
@@ -259,6 +264,7 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
     .summary { padding: 12px 14px; margin-bottom: 16px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); }
     .line { display: flex; justify-content: space-between; padding: 3px 0; font-size: 14px; color: var(--text); }
     .line.sub { padding-left: 12px; color: var(--text-secondary); font-size: 13px; }
+    .channels { padding-bottom:6px; margin-bottom:4px; border-bottom:1px dashed var(--border); }
     .line.divider { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
     .line.total { margin-top: 6px; padding-top: 6px; border-top: 2px solid var(--border); font-size: 15px; }
     .difference { margin: 0 0 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--success-bg); color: var(--success); font-weight: 600; }
@@ -420,6 +426,7 @@ export class CashBarComponent implements OnInit {
   }
 
   readonly creditReceivedCash = creditReceivedCash;
+  readonly channelLines = channelLines;
 
   methodLabel(method: PaymentMethodEnum): string {
     return METHOD_LABELS[method] ?? method;
