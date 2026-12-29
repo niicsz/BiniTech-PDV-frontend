@@ -10,21 +10,14 @@
   </div>
 
   <div class="shortcuts-bar">
-    <div class="shortcut-item" *ngFor="let s of [
-      {key: 'F1', label: 'Cliente'},
-      {key: 'F2', label: 'Alterar Qtd'},
-      {key: 'F3', label: 'Comanda'},
-      {key: 'F4', label: 'Dinheiro'},
-      {key: 'F7', label: 'Crédito'},
-      {key: 'F8', label: 'Débito'},
-      {key: 'F9', label: 'PIX'},
-      {key: 'F10', label: 'Crediário'},
-      {key: 'Del', label: 'Remover'},
-      {key: 'Esc', label: 'Cancelar'}
-    ]">
+    <div class="shortcut-item" *ngFor="let s of shortcutsBar()">
       <kbd>{{ s.key }}</kbd>
       <span>{{ s.label }}</span>
     </div>
+    <button type="button" class="shortcut-item help-shortcut" (click)="openHelp()" aria-label="Ver todos os atalhos">
+      <kbd>?</kbd>
+      <span>Atalhos</span>
+    </button>
   </div>
 
   <app-cash-bar
@@ -135,30 +128,10 @@
           <kbd>F1</kbd>
         </button>
         <p class="actions-label">Forma de Pagamento</p>
-        <button mat-flat-button class="action-btn cash-btn" (click)="startPayment('CASH')">
-          <mat-icon>payments</mat-icon>
-          <span class="btn-label">Dinheiro</span>
-          <kbd>F4</kbd>
-        </button>
-        <button mat-flat-button class="action-btn credit-btn" (click)="startPayment('CREDIT_CARD')">
-          <mat-icon>credit_card</mat-icon>
-          <span class="btn-label">Crédito</span>
-          <kbd>F7</kbd>
-        </button>
-        <button mat-flat-button class="action-btn debit-btn" (click)="startPayment('DEBIT_CARD')">
-          <mat-icon>credit_card</mat-icon>
-          <span class="btn-label">Débito</span>
-          <kbd>F8</kbd>
-        </button>
-        <button mat-flat-button class="action-btn pix-btn" (click)="startPayment('PIX')">
-          <mat-icon>pix</mat-icon>
-          <span class="btn-label">PIX</span>
-          <kbd>F9</kbd>
-        </button>
-        <button mat-flat-button class="action-btn crediario-btn" (click)="startPayment('CREDIARIO')">
-          <mat-icon>account_balance_wallet</mat-icon>
-          <span class="btn-label">Crediário</span>
-          <kbd>F10</kbd>
+        <button mat-flat-button *ngFor="let m of paymentButtons()" class="action-btn" [ngClass]="m.css" (click)="startPayment(m.method)">
+          <mat-icon>{{ m.icon }}</mat-icon>
+          <span class="btn-label">{{ m.label }}</span>
+          <kbd>{{ m.key }}</kbd>
         </button>
         <button mat-stroked-button class="action-btn clear-btn" (click)="cancelSale()" *ngIf="cart.length > 0">
           <mat-icon>delete_sweep</mat-icon>
@@ -230,6 +203,8 @@
   [processing]="paymentProcessing"
   [pixIntegrated]="pixFeature.active()"
   [customer]="customer"
+  [methods]="posSettings.settings().paymentMethods"
+  [quickCash]="quickCash"
   (paymentsConfirmed)="onPaymentsConfirmed($event)"
   (cancel)="closePaymentModal()">
 </app-payment-modal>
@@ -312,14 +287,18 @@
       <p class="nfce-error" *ngIf="nfceError">{{ nfceError }}</p>
     </div>
 
+    <p class="receipt-question" *ngIf="receiptMode() === 'ASK' && !receiptPrinted">Imprimir o comprovante?</p>
+    <p class="receipt-question done" *ngIf="receiptPrinted"><mat-icon>print</mat-icon> Comprovante enviado para a impressora.</p>
     <div class="receipt-actions">
       <button mat-stroked-button class="receipt-action-btn" (click)="printReceipt()">
         <mat-icon>print</mat-icon>
-        Imprimir
+        {{ receiptPrinted ? 'Imprimir de novo' : (receiptMode() === 'ASK' ? 'Sim, imprimir' : 'Imprimir') }}
+        <kbd *ngIf="receiptMode() === 'ASK'">S</kbd>
       </button>
       <button mat-flat-button color="primary" class="receipt-action-btn primary-action" (click)="closeReceiptModal()">
         <mat-icon>add_shopping_cart</mat-icon>
-        Nova Venda
+        {{ receiptMode() === 'ASK' && !receiptPrinted ? 'Não, nova venda' : 'Nova Venda' }}
+        <kbd *ngIf="receiptMode() === 'ASK'">N</kbd>
       </button>
     </div>
   </div>
@@ -393,3 +372,4 @@
   </mat-card>
 </div>
 
+<app-pos-help *ngIf="showHelp" [settings]="posSettings.settings()" (closed)="closeHelp()"></app-pos-help>

@@ -11,6 +11,8 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { pinProblem } from '../shared/utils/approval';
 import { Approval, ApprovalAction, ApprovalRules, ApprovalService } from './approval.service';
+import { PosPreferencesComponent } from './pos-preferences.component';
+
 
 const ACTION_LABELS: Record<ApprovalAction, string> = {
   DISCOUNT: 'Desconto',
@@ -29,7 +31,7 @@ function dateInput(date: Date): string {
   selector: 'app-approvals',
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatSlideToggleModule, MatSnackBarModule,
+    MatSlideToggleModule, MatSnackBarModule, PosPreferencesComponent,
   ],
   template: `
     <div class="page">
@@ -88,6 +90,8 @@ function dateInput(date: Date): string {
           {{ settings().managers.length ? managerNames() : 'nenhum ainda' }}
         </p>
       </section>
+
+      <app-pos-preferences />
 
       <section class="card">
         <h2>Histórico</h2>
