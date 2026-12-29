@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { authGuard } from './auth/guards/auth.guard';
 import { adminGuard } from './auth/guards/admin.guard';
 import { superAdminGuard } from './auth/guards/super-admin.guard';
@@ -22,6 +22,18 @@ const homeStructuredData: Record<string, unknown> = {
     },
   })),
 };
+
+
+function helpCenterRoute(path: string, tab?: 'novidades'): Route {
+  const title = 'Ajuda e novidades | BiniTech PDV';
+  return {
+    path,
+    title,
+    data: { ...seo({ title, noindex: true }), ...(tab ? { tab } : {}) },
+    loadComponent: () => import('./help/help-center.component').then(m => m.HelpCenterComponent),
+    canActivate: [authGuard]
+  };
+}
 
 export const routes: Routes = [
   {
@@ -229,6 +241,8 @@ export const routes: Routes = [
     loadComponent: () => import('./stores/store-chooser.component').then(m => m.StoreChooserComponent),
     canActivate: [authGuard]
   },
+  helpCenterRoute('ajuda'),
+  helpCenterRoute('novidades', 'novidades'),
   {
     path: 'liberacoes',
     title: 'Liberações do caixa | BiniTech PDV',
