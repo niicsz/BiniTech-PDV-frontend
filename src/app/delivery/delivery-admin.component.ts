@@ -16,6 +16,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Subscription, interval, startWith } from 'rxjs';
 import { AuthService } from '../auth/services/auth.service';
 import { DeliveryFeatureService } from './delivery-feature.service';
+import { OrderAlertsService } from './order-alerts.service';
 import { ImageUploadComponent } from '../shared/components/image-upload.component';
 import { DeliveryCouponsComponent } from './delivery-coupons.component';
 import {
@@ -136,6 +137,49 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
               <span class="refresh">Atualiza sozinho a cada 20 s</span>
             </div>
 
+            <details class="alerts-panel">
+              <summary><mat-icon>notifications_active</mat-icon> Avisos de pedido novo neste computador</summary>
+              <div class="alerts-body">
+                <mat-slide-toggle [checked]="alerts.prefs().sound" (change)="alerts.update({ sound: $event.checked })">Tocar som</mat-slide-toggle>
+                <mat-slide-toggle [checked]="alerts.prefs().repeat" [disabled]="!alerts.prefs().sound" (change)="alerts.update({ repeat: $event.checked })">
+                  Repetir a cada 30 s enquanto tiver pedido sem aceitar
+                </mat-slide-toggle>
+                @switch (alerts.permission()) {
+                  @case ('granted') {
+                    <mat-slide-toggle [checked]="alerts.prefs().notify" (change)="alerts.update({ notify: $event.checked })">Notificação do navegador</mat-slide-toggle>
+                  }
+                  @case ('denied') {
+                    <p class="hint">As notificações estão bloqueadas neste navegador. Libere no cadeado ao lado do endereço do site.</p>
+                  }
+                  @case ('unsupported') {
+                    <p class="hint">Este navegador não mostra notificações.</p>
+                  }
+                  @default {
+                    <button mat-stroked-button type="button" (click)="alerts.enableNotifications()"><mat-icon>notifications</mat-icon> Ativar notificações</button>
+                  }
+                }
+                <mat-slide-toggle [checked]="alerts.prefs().autoPrint" (change)="alerts.update({ autoPrint: $event.checked })">Imprimir pedido novo automaticamente</mat-slide-toggle>
+                @if (alerts.prefs().autoPrint) {
+                  <label class="copies">
+                    Vias
+                    <select name="vias" [ngModel]="alerts.prefs().copies" (ngModelChange)="alerts.update({ copies: +$event })">
+                      <option [ngValue]="1">1</option>
+                      <option [ngValue]="2">2</option>
+                      <option [ngValue]="3">3</option>
+                    </select>
+                  </label>
+                  <p class="hint">Para sair direto na impressora, sem a janela de impressão, abra o Chrome ou o Edge com a opção --kiosk-printing.</p>
+                }
+                <div class="row">
+                  <button mat-button type="button" (click)="alerts.chime()"><mat-icon>volume_up</mat-icon> Testar som</button>
+                </div>
+                @if (alerts.soundBlocked()) {
+                  <p class="hint">O navegador só libera o som depois de um clique na página. Clique em qualquer lugar e teste de novo.</p>
+                }
+                <p class="hint">Valem só para este computador. O aviso chega em até 30 s, em qualquer tela do sistema.</p>
+              </div>
+            </details>
+
             @if (visibleOrders().length === 0) {
               <div class="empty small">
                 <p>{{ emptyMessage() }}</p>
@@ -241,6 +285,11 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
                         @case ('DISPATCHED') {
                           <button mat-flat-button color="primary" type="button" (click)="startComplete(order)">Concluir</button>
                         }
+                      }
+                      @if (order.status !== 'CANCELLED') {
+                        <button mat-button type="button" class="print" (click)="printOrder(order)" aria-label="Imprimir o pedido">
+                          <mat-icon>print</mat-icon> Imprimir
+                        </button>
                       }
                       @if (isActive(order)) {
                         <button mat-button type="button" class="cancel" (click)="move(order, 'CANCELLED')" [disabled]="busy() === order.id">Cancelar</button>
@@ -434,6 +483,14 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
       border-radius:100px; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; }
     .filters button.on { border-color:var(--text); background:var(--text); color:var(--bg); }
     .refresh { margin-left:auto; font-size:12px; color:var(--text-tertiary); }
+    .alerts-panel { margin:0 0 14px; border:1.5px solid var(--border); border-radius:var(--radius-md); background:var(--surface); }
+    .alerts-panel summary { display:flex; align-items:center; gap:8px; padding:10px 14px; cursor:pointer; font-weight:600; color:var(--text); }
+    .alerts-panel summary mat-icon { color:var(--primary); }
+    .alerts-body { display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:4px 14px 14px; }
+    .alerts-body .hint { margin:0; font-size:13px; color:var(--text-secondary); }
+    .alerts-body .copies { display:flex; align-items:center; gap:8px; font-size:14px; }
+    .alerts-body select { min-height:36px; padding:0 8px; border:1.5px solid var(--border); border-radius:var(--radius); background:var(--surface); color:var(--text); font:inherit; }
+    .print mat-icon { margin-right:2px; }
     .orders { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:16px; }
     .order { background:var(--surface); border:2px solid var(--text); border-radius:var(--radius-md); padding:16px;
       box-shadow:4px 4px 0 var(--shadow-hard-color); display:flex; flex-direction:column; gap:10px; }
@@ -497,6 +554,7 @@ const SALE_METHOD: Record<DeliveryPaymentMethod, SalePaymentMethod> = {
 export class DeliveryAdminComponent implements OnInit, OnDestroy {
   private readonly deliveryService = inject(DeliveryService);
   private readonly feature = inject(DeliveryFeatureService);
+  readonly alerts = inject(OrderAlertsService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly authService = inject(AuthService);
   private poll: Subscription | null = null;
@@ -652,6 +710,10 @@ export class DeliveryAdminComponent implements OnInit, OnDestroy {
         this.refresh();
       },
     });
+  }
+
+  printOrder(order: DeliveryOrder): void {
+    this.alerts.print(order, this.settings()?.storeName ?? null);
   }
 
   startComplete(order: DeliveryOrder): void {
