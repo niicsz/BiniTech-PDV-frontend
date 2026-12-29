@@ -32,6 +32,11 @@ jobs:
       - name: Build production
         run: npm run build -- --configuration=production
 
+      - name: Testes das preferências e atalhos do caixa
+
+        run: npm run test:caixa
+
+
       - name: Test session refresh
         run: npm run test:auth
 
@@ -64,6 +69,9 @@ jobs:
 
       - name: Test ABC curve
         run: npm run test:curva-abc
+
+      - name: Testes dos avisos e da impressão de pedidos
+        run: npm run test:pedidos
 
       - name: Test manager approval
         run: npm run test:liberacao

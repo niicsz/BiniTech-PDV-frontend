@@ -141,7 +141,7 @@ interface DiscountApproval {
             <h4>{{ payments.length > 0 ? 'Adicionar outro pagamento' : 'Forma de pagamento' }}</h4>
             <div class="method-buttons">
               <button mat-stroked-button
-                *ngFor="let m of availableMethods"
+                *ngFor="let m of visibleMethods"
                 [class.active]="selectedMethod === m.value"
                 (click)="selectMethod(m.value)"
                 class="method-btn">
@@ -668,6 +668,8 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
   @Input() processing: boolean = false;
   @Input() pixIntegrated = false;
   @Input() customer: CustomerAccount | null = null;
+  @Input() methods: PaymentMethodEnum[] | null = null;
+  @Input() quickCash = false;
 
   @Output() paymentsConfirmed = new EventEmitter<PaymentConfirmation>();
   @Output() cancel = new EventEmitter<void>();
@@ -739,9 +741,22 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
     return this.customers.search(term, 5).pipe(catchError(() => of<CustomerSummary[]>([])));
   }
 
+  get visibleMethods(): { value: PaymentMethodEnum; label: string; icon: string }[] {
+    if (!this.methods?.length) return this.availableMethods;
+    return this.methods
+      .map(method => this.availableMethods.find(option => option.value === method))
+      .filter((option): option is { value: PaymentMethodEnum; label: string; icon: string } => !!option);
+  }
+
   ngAfterViewInit(): void {
     if (this.initialMethod) {
-      setTimeout(() => this.selectMethod(this.initialMethod!), 50);
+      setTimeout(() => {
+        this.selectMethod(this.initialMethod!);
+        if (this.quickCash && this.initialMethod === 'CASH') {
+          this.exactCash();
+          void this.confirmAll();
+        }
+      }, 50);
     }
   }
 
