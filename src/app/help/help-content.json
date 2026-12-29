@@ -1,6 +1,37 @@
 {
   "news": [
     {
+      "id": "aviso-pedido-delivery",
+      "date": "2026-12-29",
+      "title": "Aviso e impressão de pedido novo do delivery",
+      "text": "O computador pode tocar um som, mostrar uma notificação e imprimir sozinho quando chega um pedido. Ligue em Delivery, em Avisos de pedido novo neste computador.",
+      "link": {
+        "label": "Abrir delivery",
+        "route": "/delivery"
+      }
+    },
+    {
+      "id": "preferencias-do-caixa",
+      "date": "2026-12-29",
+      "title": "Preferências do caixa",
+      "text": "Escolha se o comprovante sai sempre, nunca ou só quando o operador confirmar, e quais formas de pagamento aparecem no caixa. Na Frente de Caixa, aperte ? para ver os atalhos do teclado.",
+      "link": {
+        "label": "Abrir preferências",
+        "route": "/liberacoes",
+        "adminOnly": true
+      }
+    },
+    {
+      "id": "fechamento-por-canal",
+      "date": "2026-12-29",
+      "title": "Balcão e delivery separados no fechamento",
+      "text": "Quando o turno tem venda de delivery, o fechamento do caixa mostra quanto veio do balcão e quanto veio do delivery, na tela e no comprovante.",
+      "link": {
+        "label": "Ver caixas",
+        "route": "/cash-sessions"
+      }
+    },
+    {
       "id": "fiado-em-partes",
       "date": "2026-12-17",
       "title": "Receber o fiado em partes",
