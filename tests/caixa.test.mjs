@@ -4,6 +4,7 @@ import {
   ALL_METHODS, DEFAULT_POS_SETTINGS, editorRows, feePercent, filterShortcuts, methodForKey, moveRow, normalizeSettings, rowsToSettings,
   serviceFeeAmount, shortcutGroups,
 } from '../src/app/pos/pos-settings.ts';
+import { cancellationBlock, lineRemoval, refundChoices, suggestedRefund } from '../src/app/pos/last-sale.ts';
 
 test('preferências inválidas ou vazias voltam ao padrão de hoje', () => {
   assert.deepEqual(normalizeSettings(null), DEFAULT_POS_SETTINGS);
@@ -56,4 +57,34 @@ test('a taxa de serviço vale de 0% a 30% e é calculada sobre os produtos menos
   assert.equal(serviceFeeAmount(10.05, 0, 10), 1.01);
   assert.equal(serviceFeeAmount(100, 0, 0), 0);
   assert.equal(serviceFeeAmount(10, 20, 10), 0);
+});
+
+test('o número da linha com sinal de menos remove o item, e código de barras não', () => {
+  assert.deepEqual(lineRemoval('-3', 5), { status: 'remove', index: 2 });
+  assert.deepEqual(lineRemoval(' -1 ', 1), { status: 'remove', index: 0 });
+  assert.deepEqual(lineRemoval('-6', 5), { status: 'invalid' });
+  assert.deepEqual(lineRemoval('-0', 5), { status: 'invalid' });
+  assert.deepEqual(lineRemoval('-1', 0), { status: 'invalid' });
+  for (const text of ['3', '7891000100103', '-', '--3', '-3a', 'coca -3', '-1234']) {
+    assert.deepEqual(lineRemoval(text, 5), { status: 'none' });
+  }
+});
+
+test('o reembolso sugerido segue a forma de pagamento da venda', () => {
+  const sale = (...methods) => ({ payments: methods.map(method => ({ method, amount: 10 })) });
+  assert.equal(suggestedRefund(sale('CASH')), 'CASH');
+  assert.equal(suggestedRefund(sale('PIX', 'PIX')), 'PIX');
+  assert.equal(suggestedRefund(sale('CASH', 'PIX')), null);
+  assert.equal(suggestedRefund(sale('CREDIARIO')), 'DEBT_DEDUCTION');
+  assert.deepEqual(refundChoices(sale('CASH', 'CREDIARIO')), ['DEBT_DEDUCTION']);
+  assert.equal(suggestedRefund({ ...sale('CREDIARIO'), paid: true }), null);
+  assert.equal(refundChoices({ ...sale('CREDIARIO'), paid: true }).length, 4);
+});
+
+test('só a venda sem devolução pode ser cancelada', () => {
+  assert.equal(cancellationBlock({ status: 'COMPLETED' }), '');
+  assert.equal(cancellationBlock({}), '');
+  assert.match(cancellationBlock(null), /24 horas/);
+  assert.match(cancellationBlock({ status: 'RETURNED' }), /já foi cancelada/);
+  assert.match(cancellationBlock({ status: 'PARTIALLY_RETURNED' }), /já teve devolução/);
 });

@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { AuthService } from '../auth/services/auth.service';
 
-export type ApprovalAction = 'DISCOUNT' | 'CREDIT' | 'REMOVE_ITEM' | 'CLEAR_CART';
+export type ApprovalAction = 'DISCOUNT' | 'CREDIT' | 'REMOVE_ITEM' | 'CLEAR_CART' | 'CANCEL_SALE';
 
 export interface ApprovalManager {
   id: string;

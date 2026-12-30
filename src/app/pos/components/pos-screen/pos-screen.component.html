@@ -137,6 +137,10 @@
           <mat-icon>delete_sweep</mat-icon>
           <span class="btn-label">Limpar Carrinho</span>
         </button>
+        <button mat-stroked-button class="action-btn clear-btn" (click)="openLastSale()" *ngIf="cart.length === 0">
+          <mat-icon>undo</mat-icon>
+          <span class="btn-label">Cancelar última venda</span>
+        </button>
       </div>
     </div>
   </div>
@@ -372,5 +376,7 @@
     </mat-card-actions>
   </mat-card>
 </div>
+
+<app-last-sale-dialog *ngIf="showLastSale" (cancelled)="onLastSaleCancelled($event)" (closed)="closeLastSale()"></app-last-sale-dialog>
 
 <app-pos-help *ngIf="showHelp" [settings]="posSettings.settings()" (closed)="closeHelp()"></app-pos-help>
