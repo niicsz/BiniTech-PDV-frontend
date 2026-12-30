@@ -102,10 +102,10 @@ export class ManagerPinDialogComponent implements AfterViewInit {
   confirm(): void {
     const managerId = this.managerId();
     if (!managerId || this.pin().length !== PIN_LENGTH || this.busy()) return;
-    const { action, description, total, discount, customerName, answer } = this.prompt();
+    const { action, description, total, discount, customerName, saleId, answer } = this.prompt();
     this.busy.set(true);
     this.error.set('');
-    this.approvals.approve({ action, managerId, pin: this.pin(), total, discount, description, customerName }).subscribe({
+    this.approvals.approve({ action, managerId, pin: this.pin(), total, discount, description, customerName, saleId }).subscribe({
       next: approval => answer({ status: 'approved', approval }),
       error: err => {
         this.busy.set(false);
