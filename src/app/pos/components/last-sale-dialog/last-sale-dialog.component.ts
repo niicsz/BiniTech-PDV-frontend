@@ -141,8 +141,8 @@ export class LastSaleDialogComponent implements OnInit {
       const updated = await firstValueFrom(this.sales.cancelLast(sale.id, refund, approval.approvalId));
       this.analytics.track('last_sale_cancelled', { refund_method: refund });
       this.cancelled.emit(updated);
-    } catch (failure) {
-      const message = failure instanceof HttpErrorResponse ? failure.error?.message : null;
+    } catch (error) {
+      const message = error instanceof HttpErrorResponse ? error.error?.message : null;
       this.error.set(message || 'Não foi possível cancelar a venda. Confira em Vendas antes de tentar de novo.');
     } finally {
       this.busy.set(false);
