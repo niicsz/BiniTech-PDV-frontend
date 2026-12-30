@@ -1,0 +1,30 @@
+.touch {
+  app-cart-table {
+    flex: 1 1 40%;
+    min-height: 140px;
+    overflow-y: auto;
+  }
+
+  .sidebar-summary {
+    flex: none;
+  }
+
+  .summary-rows {
+    display: none;
+  }
+
+  .sidebar-actions {
+    min-height: 0;
+    padding-bottom: 72px;
+    overflow-y: auto;
+  }
+
+  .action-btn {
+    flex: none;
+    height: 58px;
+  }
+
+  .action-btn kbd {
+    display: none;
+  }
+}

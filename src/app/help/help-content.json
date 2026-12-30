@@ -63,6 +63,16 @@
       }
     },
     {
+      "id": "modo-toque",
+      "date": "2026-12-17",
+      "title": "Modo toque no caixa",
+      "text": "Para tablet ou monitor de toque: produtos em botões grandes, separados por categoria, e teclado numérico na tela. Ligue pelo botão Modo toque na Frente de Caixa. Vale só para o aparelho em que foi ligado.",
+      "link": {
+        "label": "Abrir a Frente de Caixa",
+        "route": "/pdv"
+      }
+    },
+    {
       "id": "cadastro-de-clientes",
       "date": "2026-12-17",
       "title": "Cadastro de clientes",

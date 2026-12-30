@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, inject, computed } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +13,9 @@ import { ProductService } from '../../services/product.service';
 import { SaleService } from '../../services/sale.service';
 import { OfflineSaleQueueService, isConnectionFailure } from '../../services/offline-sale-queue.service';
 import { offlineReceipt } from '../../offline-sales';
+import { TouchModeService } from '../../touch/touch-mode.service';
+import { TouchProductsComponent } from '../../touch/touch-products.component';
+import { NumericKeypadComponent } from '../../touch/numeric-keypad.component';
 import { AuthService } from '../../../auth/services/auth.service';
 import { CartItem } from '../../../shared/models/cart.model';
 import {
@@ -76,12 +79,13 @@ interface PixSaleContext {
 @Component({
   selector: 'app-pos-screen',
   imports: [
+    TouchProductsComponent, NumericKeypadComponent,
     CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent, ManagerPinDialogComponent,
     CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent, LastSaleDialogComponent,
     MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
-  styleUrls: ['./pos-screen.component.scss']
+  styleUrls: ['./pos-screen.component.scss', './pos-touch.scss']
 })
 export class PosScreenComponent implements OnInit, OnDestroy {
 
@@ -113,6 +117,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   private productsLoaded = false;
   private approvalsLoaded = false;
   private keptCart: KeptCart | null = null;
+  readonly touch = inject(TouchModeService);
+  readonly typing = signal(false);
   offlineSale = false;
   showPreSaleModal = false;
   preSaleNumber: number | null = null;
@@ -747,6 +753,24 @@ export class PosScreenComponent implements OnInit, OnDestroy {
         this.focusBarcode();
       }
     });
+  }
+
+  toggleTouch(): void {
+    this.touch.set(!this.touch.on());
+    this.typing.set(false);
+    this.focusBarcode();
+  }
+
+  toggleTyping(): void {
+    this.typing.set(!this.typing());
+    this.barcodeInput?.nativeElement.blur();
+    this.focusBarcode();
+  }
+
+  pickTouched(product: ProductDTO): void {
+    this.addToCart(product);
+    this.barcodeValue = '';
+    if (!this.showQuantityModal) this.focusBarcode();
   }
 
   selectFromDropdown(product: ProductDTO): void {
