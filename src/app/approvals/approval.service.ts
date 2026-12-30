@@ -31,6 +31,7 @@ export interface ApprovalRequest {
   discount?: number;
   description?: string;
   customerName?: string;
+  saleId?: string;
 }
 
 export interface Approval {

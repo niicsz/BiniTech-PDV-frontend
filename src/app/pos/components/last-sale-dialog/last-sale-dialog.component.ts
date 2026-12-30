@@ -132,7 +132,7 @@ export class LastSaleDialogComponent implements OnInit {
     this.busy.set(true);
     this.error.set('');
     try {
-      const approval = await this.approvals.askCancellation(sale.totalAmount ?? 0, this.describe(sale));
+      const approval = await this.approvals.askCancellation(sale.id, sale.totalAmount ?? 0, this.describe(sale));
       if (approval.status === 'cancelled') return;
       if (approval.status === 'denied') {
         this.error.set(approval.reason);
