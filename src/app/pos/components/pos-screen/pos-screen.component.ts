@@ -1226,6 +1226,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   }
 
   onPaymentsConfirmed(confirmation: PaymentConfirmation): void {
+    if (this.paymentProcessing) return;
     const items: CreateSaleItemDTO[] = this.cart.map(item => ({
       productId: item.productId,
       quantity: roundQuantity(item.quantity),
