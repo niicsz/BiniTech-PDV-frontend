@@ -4,6 +4,7 @@ import {
   ALL_METHODS, DEFAULT_POS_SETTINGS, editorRows, feePercent, filterShortcuts, methodForKey, moveRow, normalizeSettings, rowsToSettings,
   serviceFeeAmount, shortcutGroups,
 } from '../src/app/pos/pos-settings.ts';
+import { pressMoney, pressQuantity, touchCategories, touchProducts } from '../src/app/pos/touch/touch-rules.ts';
 
 test('preferências inválidas ou vazias voltam ao padrão de hoje', () => {
   assert.deepEqual(normalizeSettings(null), DEFAULT_POS_SETTINGS);
@@ -56,4 +57,38 @@ test('a taxa de serviço vale de 0% a 30% e é calculada sobre os produtos menos
   assert.equal(serviceFeeAmount(10.05, 0, 10), 1.01);
   assert.equal(serviceFeeAmount(100, 0, 0), 0);
   assert.equal(serviceFeeAmount(10, 20, 10), 0);
+});
+
+test('teclado de valor escreve em centavos e começa do zero no primeiro toque', () => {
+  const type = keys => keys.reduce((value, key, i) => pressMoney(value, key, i === 0), 37.9);
+  assert.equal(type(['5', '0', '00']), 50);
+  assert.equal(type(['1', '2', '3', '4']), 12.34);
+  assert.equal(pressMoney(12.34, 'back', false), 1.23);
+  assert.equal(pressMoney(37.9, 'back', true), 3.79);
+  assert.equal(pressMoney(12.34, 'clear', false), 0);
+  assert.equal(pressMoney(999999.99, '9', false), 999999.99);
+});
+
+test('teclado de quantidade aceita vírgula só no peso e até três casas', () => {
+  const type = (keys, decimal) => keys.reduce((text, key, i) => pressQuantity(text, key, i === 0, decimal), '1');
+  assert.equal(type(['1', '2'], false), '12');
+  assert.equal(type(['1', ',', '2'], false), '12');
+  assert.equal(type([',', '3', '5', '0', '9'], true), '0,350');
+  assert.equal(type(['0', '7'], false), '7');
+  assert.equal(pressQuantity('12', 'back', true, false), '1');
+  assert.equal(pressQuantity('12', 'clear', false, false), '');
+});
+
+test('produtos do modo toque saem por categoria e busca, sem acento', () => {
+  const products = [
+    { id: '1', description: 'Pão francês', category: 'Padaria', barcode: '1' },
+    { id: '2', description: 'Café', category: ' bebidas ', barcode: '789' },
+    { id: '3', description: 'Água', category: 'Bebidas', barcode: '790' },
+    { id: '4', description: 'Sacola', category: '', barcode: '' },
+  ];
+  assert.deepEqual(touchCategories(products), ['bebidas', 'Padaria']);
+  assert.deepEqual(touchProducts(products, 'bebidas', '').map(p => p.id), ['3', '2']);
+  assert.deepEqual(touchProducts(products, '', 'pao').map(p => p.id), ['1']);
+  assert.deepEqual(touchProducts(products, '', '79').map(p => p.id), ['3']);
+  assert.equal(touchProducts(products, '', '').length, 4);
 });

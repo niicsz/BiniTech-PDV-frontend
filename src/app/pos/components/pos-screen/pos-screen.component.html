@@ -1,4 +1,4 @@
-<div class="pos-container">
+<div class="pos-container" [class.touch]="touch.on()">
 
   <div *ngIf="showTwoFactorBanner" class="two-factor-banner" role="status">
     <mat-icon class="tfb-icon">gpp_maybe</mat-icon>
@@ -10,11 +10,15 @@
   </div>
 
   <div class="shortcuts-bar">
-    <div class="shortcut-item" *ngFor="let s of shortcutsBar()">
+    <div class="shortcut-item" *ngFor="let s of (touch.on() ? [] : shortcutsBar())">
       <kbd>{{ s.key }}</kbd>
       <span>{{ s.label }}</span>
     </div>
-    <button type="button" class="shortcut-item help-shortcut" (click)="openHelp()" aria-label="Ver todos os atalhos">
+    <button type="button" class="shortcut-item help-shortcut" [attr.aria-pressed]="touch.on()" (click)="toggleTouch()">
+      <mat-icon aria-hidden="true">touch_app</mat-icon>
+      <span>{{ touch.on() ? 'Sair do modo toque' : 'Modo toque' }}</span>
+    </button>
+    <button type="button" class="shortcut-item" *ngIf="!touch.on()" (click)="openHelp()" aria-label="Ver todos os atalhos">
       <kbd>?</kbd>
       <span>Atalhos</span>
     </button>
@@ -50,12 +54,15 @@
             (input)="onSearchChange()"
             (keydown.enter)="onBarcodeSubmit()"
             (blur)="hideDropdown()"
+            [attr.inputmode]="touch.on() && !typing() ? 'none' : 'text'"
             autocomplete="off"
             autofocus
           />
+          <button mat-icon-button type="button" *ngIf="touch.on()" [attr.aria-pressed]="typing()" aria-label="Teclado para buscar pelo nome"
+                  (click)="toggleTyping()"><mat-icon>keyboard</mat-icon></button>
         </div>
 
-        <div class="autocomplete-dropdown" *ngIf="showDropdown">
+        <div class="autocomplete-dropdown" *ngIf="showDropdown && !touch.on()">
           <div class="dropdown-item"
                *ngFor="let product of filteredProducts; let i = index"
                [class.selected]="i === dropdownSelectedIndex"
@@ -90,6 +97,9 @@
           <mat-icon>close</mat-icon>
         </button>
       </div>
+
+      <app-touch-products *ngIf="touch.on()" [products]="allProducts" [term]="barcodeValue" [hasItems]="cart.length > 0"
+                          (picked)="pickTouched($event)" (preSale)="openPreSaleModal()" (quantity)="openQuantityModal()"></app-touch-products>
 
       <app-cart-table
         [items]="cart"
@@ -157,11 +167,13 @@
       </p>
       <mat-form-field appearance="outline" class="full-width">
         <mat-label>{{ isWeighed(quantityModalUnit) ? 'Peso em kg (ex.: 0,350)' : 'Nova Quantidade' }}</mat-label>
-        <input #quantityInput matInput type="text" [attr.inputmode]="isWeighed(quantityModalUnit) ? 'decimal' : 'numeric'"
+        <input #quantityInput matInput type="text" [attr.inputmode]="touch.on() ? 'none' : (isWeighed(quantityModalUnit) ? 'decimal' : 'numeric')"
                autocomplete="off" [(ngModel)]="newQuantityText" (ngModelChange)="quantityError = ''"
                (keydown.enter)="confirmQuantity()" />
         <span matTextSuffix *ngIf="isWeighed(quantityModalUnit)">kg</span>
       </mat-form-field>
+      <app-numeric-keypad *ngIf="touch.on()" [mode]="isWeighed(quantityModalUnit) ? 'weight' : 'units'" [value]="newQuantityText"
+                          (quantity)="newQuantityText = $event; quantityError = ''"></app-numeric-keypad>
       <p class="quantity-error" *ngIf="quantityError" role="alert">{{ quantityError }}</p>
     </mat-card-content>
     <mat-card-actions align="end">

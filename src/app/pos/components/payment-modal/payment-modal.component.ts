@@ -45,13 +45,15 @@ interface DiscountApproval {
   discount: number;
   managerName: string;
 }
+import { NumericKeypadComponent } from '../../touch/numeric-keypad.component';
+import { TouchModeService } from '../../touch/touch-mode.service';
 
 @Component({
   selector: 'app-payment-modal',
   standalone: true,
   imports: [
     CommonModule, FormsModule,
-    MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule
+    MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, NumericKeypadComponent
   ],
   template: `
     <div class="modal-overlay" (click)="cancel.emit()">
@@ -211,7 +213,7 @@ interface DiscountApproval {
 
               <mat-form-field appearance="outline" class="full-width" *ngIf="selectedMethod === 'CASH'">
                 <mat-label>Valor Recebido (R$)</mat-label>
-                <input matInput #amountInput type="number" step="0.01" min="0"
+                <input matInput #amountInput type="number" [attr.inputmode]="touch.on() ? 'none' : 'decimal'" step="0.01" min="0"
                        class="amount-input" [(ngModel)]="currentAmount"
                        (ngModelChange)="cashFromBills = false"
                        (keydown.enter)="addPayment()" autofocus />
@@ -229,10 +231,13 @@ interface DiscountApproval {
 
               <mat-form-field appearance="outline" class="full-width" *ngIf="selectedMethod !== 'CASH'">
                 <mat-label>Valor (R$)</mat-label>
-                <input matInput #amountInputCard type="number" step="0.01" min="0.01"
+                <input matInput #amountInputCard type="number" [attr.inputmode]="touch.on() ? 'none' : 'decimal'" step="0.01" min="0.01"
                        class="amount-input" [(ngModel)]="currentAmount"
                        (keydown.enter)="addPayment()" autofocus />
               </mat-form-field>
+
+              <app-numeric-keypad *ngIf="touch.on()" mode="money" [value]="currentAmount" [field]="selectedMethod"
+                                  (money)="currentAmount = $event; cashFromBills = false"></app-numeric-keypad>
 
               <button mat-flat-button color="primary" (click)="addPayment()" class="btn-add">
                 <mat-icon>add</mat-icon>
@@ -682,6 +687,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
   @Input() quickCash = false;
   @Input() serviceFeePercent = 0;
   serviceFeeOn = true;
+  readonly touch = inject(TouchModeService);
 
   @Output() paymentsConfirmed = new EventEmitter<PaymentConfirmation>();
   @Output() cancel = new EventEmitter<void>();

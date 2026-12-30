@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, inject, computed } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -53,6 +53,9 @@ import { OfflineRemovalsService } from '../../../approvals/offline-removals.serv
 import { CustomerPickerComponent } from '../../../customers/customer-picker.component';
 import { ReceiveCreditComponent } from '../../../customers/receive-credit.component';
 import { PosHelpComponent } from '../pos-help/pos-help.component';
+import { TouchModeService } from '../../touch/touch-mode.service';
+import { TouchProductsComponent } from '../../touch/touch-products.component';
+import { NumericKeypadComponent } from '../../touch/numeric-keypad.component';
 import { PosSettingsService } from '../../pos-settings.service';
 import { METHOD_INFO, methodForKey } from '../../pos-settings';
 import { CreditReceipt, CustomerAccount, CustomerService } from '../../../customers/customer.service';
@@ -75,7 +78,7 @@ interface PixSaleContext {
   selector: 'app-pos-screen',
   imports: [
     CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent, ManagerPinDialogComponent,
-    CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent,
+    CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent, TouchProductsComponent, NumericKeypadComponent,
     MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
@@ -125,6 +128,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   initialPaymentMethod: PaymentMethodEnum | null = null;
   quickCash = false;
   showHelp = false;
+  readonly touch = inject(TouchModeService);
+  readonly typing = signal(false);
   receiptPrinted = false;
   readonly posSettings = inject(PosSettingsService);
   readonly receiptMode = computed(() => this.posSettings.settings().receiptPrint);
@@ -527,6 +532,24 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       return true;
     }
     return false;
+  }
+
+  toggleTouch(): void {
+    this.touch.set(!this.touch.on());
+    this.typing.set(false);
+    this.focusBarcode();
+  }
+
+  toggleTyping(): void {
+    this.typing.set(!this.typing());
+    this.barcodeInput?.nativeElement.blur();
+    this.focusBarcode();
+  }
+
+  pickTouched(product: ProductDTO): void {
+    this.addToCart(product);
+    this.barcodeValue = '';
+    if (!this.showQuantityModal) this.focusBarcode();
   }
 
   openHelp(): void {

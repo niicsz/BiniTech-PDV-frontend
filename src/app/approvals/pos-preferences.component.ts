@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { PosSettingsService } from '../pos/pos-settings.service';
+import { TouchModeService } from '../pos/touch/touch-mode.service';
 import { MAX_SERVICE_FEE, METHOD_INFO, MethodRow, ReceiptPrint, editorRows, feePercent, moveRow, rowsToSettings } from '../pos/pos-settings';
 
 @Component({
@@ -15,6 +16,10 @@ import { MAX_SERVICE_FEE, METHOD_INFO, MethodRow, ReceiptPrint, editorRows, feeP
   template: `
     <section class="card">
       <h2>Preferências do caixa</h2>
+
+      <h3>Neste computador</h3>
+      <mat-slide-toggle [checked]="touch.on()" (change)="touch.set($event.checked)">Modo toque no caixa</mat-slide-toggle>
+      <p class="hint">Mostra os produtos em botões grandes, por categoria, e um teclado numérico na tela. Vale na hora e só para este aparelho.</p>
 
       <fieldset>
         <legend>Comprovante ao finalizar a venda</legend>
@@ -81,6 +86,7 @@ export class PosPreferencesComponent implements OnInit {
   private readonly service = inject(PosSettingsService);
   private readonly snackBar = inject(MatSnackBar);
 
+  readonly touch = inject(TouchModeService);
   readonly info = METHOD_INFO;
   readonly receiptOptions: { value: ReceiptPrint; label: string; hint: string }[] = [
     { value: 'ASK', label: 'Perguntar', hint: 'O caixa mostra a pergunta, com S para imprimir e N para seguir.' },
