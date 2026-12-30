@@ -47,13 +47,14 @@ interface DiscountApproval {
 }
 import { NumericKeypadComponent } from '../../touch/numeric-keypad.component';
 import { TouchModeService } from '../../touch/touch-mode.service';
+import { TwoDecimalsDirective } from '../../touch/two-decimals.directive';
 
 @Component({
   selector: 'app-payment-modal',
   standalone: true,
   imports: [
     CommonModule, FormsModule,
-    MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, NumericKeypadComponent
+    MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, NumericKeypadComponent, TwoDecimalsDirective
   ],
   template: `
     <div class="modal-overlay" (click)="cancel.emit()">
@@ -214,7 +215,7 @@ import { TouchModeService } from '../../touch/touch-mode.service';
               <mat-form-field appearance="outline" class="full-width" *ngIf="selectedMethod === 'CASH'">
                 <mat-label>Valor Recebido (R$)</mat-label>
                 <input matInput #amountInput type="number" [attr.inputmode]="touch.on() ? 'none' : 'decimal'" step="0.01" min="0"
-                       class="amount-input" [(ngModel)]="currentAmount"
+                       class="amount-input" [(ngModel)]="currentAmount" [appTwoDecimals]="touch.on()"
                        (ngModelChange)="cashFromBills = false"
                        (keydown.enter)="addPayment()" autofocus />
               </mat-form-field>
@@ -232,7 +233,7 @@ import { TouchModeService } from '../../touch/touch-mode.service';
               <mat-form-field appearance="outline" class="full-width" *ngIf="selectedMethod !== 'CASH'">
                 <mat-label>Valor (R$)</mat-label>
                 <input matInput #amountInputCard type="number" [attr.inputmode]="touch.on() ? 'none' : 'decimal'" step="0.01" min="0.01"
-                       class="amount-input" [(ngModel)]="currentAmount"
+                       class="amount-input" [(ngModel)]="currentAmount" [appTwoDecimals]="touch.on()"
                        (keydown.enter)="addPayment()" autofocus />
               </mat-form-field>
 
