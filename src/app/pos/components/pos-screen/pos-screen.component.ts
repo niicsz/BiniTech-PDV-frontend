@@ -13,6 +13,9 @@ import { ProductService } from '../../services/product.service';
 import { SaleService } from '../../services/sale.service';
 import { OfflineSaleQueueService, isConnectionFailure } from '../../services/offline-sale-queue.service';
 import { offlineReceipt } from '../../offline-sales';
+import { TouchModeService } from '../../touch/touch-mode.service';
+import { TouchProductsComponent } from '../../touch/touch-products.component';
+import { NumericKeypadComponent } from '../../touch/numeric-keypad.component';
 import { AuthService } from '../../../auth/services/auth.service';
 import { CartItem } from '../../../shared/models/cart.model';
 import {
@@ -53,9 +56,6 @@ import { OfflineRemovalsService } from '../../../approvals/offline-removals.serv
 import { CustomerPickerComponent } from '../../../customers/customer-picker.component';
 import { ReceiveCreditComponent } from '../../../customers/receive-credit.component';
 import { PosHelpComponent } from '../pos-help/pos-help.component';
-import { TouchModeService } from '../../touch/touch-mode.service';
-import { TouchProductsComponent } from '../../touch/touch-products.component';
-import { NumericKeypadComponent } from '../../touch/numeric-keypad.component';
 import { PosSettingsService } from '../../pos-settings.service';
 import { METHOD_INFO, methodForKey } from '../../pos-settings';
 import { CreditReceipt, CustomerAccount, CustomerService } from '../../../customers/customer.service';
@@ -77,8 +77,8 @@ interface PixSaleContext {
 @Component({
   selector: 'app-pos-screen',
   imports: [
-    CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent, ManagerPinDialogComponent,
-    CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent, TouchProductsComponent, NumericKeypadComponent,
+    CommonModule, FormsModule, RouterLink, TouchProductsComponent, NumericKeypadComponent, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent, ManagerPinDialogComponent,
+    CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent,
     MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
@@ -114,6 +114,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   private productsLoaded = false;
   private approvalsLoaded = false;
   private keptCart: KeptCart | null = null;
+  readonly touch = inject(TouchModeService);
+  readonly typing = signal(false);
   offlineSale = false;
   showPreSaleModal = false;
   preSaleNumber: number | null = null;
@@ -128,8 +130,6 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   initialPaymentMethod: PaymentMethodEnum | null = null;
   quickCash = false;
   showHelp = false;
-  readonly touch = inject(TouchModeService);
-  readonly typing = signal(false);
   receiptPrinted = false;
   readonly posSettings = inject(PosSettingsService);
   readonly receiptMode = computed(() => this.posSettings.settings().receiptPrint);
@@ -534,24 +534,6 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  toggleTouch(): void {
-    this.touch.set(!this.touch.on());
-    this.typing.set(false);
-    this.focusBarcode();
-  }
-
-  toggleTyping(): void {
-    this.typing.set(!this.typing());
-    this.barcodeInput?.nativeElement.blur();
-    this.focusBarcode();
-  }
-
-  pickTouched(product: ProductDTO): void {
-    this.addToCart(product);
-    this.barcodeValue = '';
-    if (!this.showQuantityModal) this.focusBarcode();
-  }
-
   openHelp(): void {
     this.showHelp = true;
   }
@@ -731,6 +713,24 @@ export class PosScreenComponent implements OnInit, OnDestroy {
         this.focusBarcode();
       }
     });
+  }
+
+  toggleTouch(): void {
+    this.touch.set(!this.touch.on());
+    this.typing.set(false);
+    this.focusBarcode();
+  }
+
+  toggleTyping(): void {
+    this.typing.set(!this.typing());
+    this.barcodeInput?.nativeElement.blur();
+    this.focusBarcode();
+  }
+
+  pickTouched(product: ProductDTO): void {
+    this.addToCart(product);
+    this.barcodeValue = '';
+    if (!this.showQuantityModal) this.focusBarcode();
   }
 
   selectFromDropdown(product: ProductDTO): void {
