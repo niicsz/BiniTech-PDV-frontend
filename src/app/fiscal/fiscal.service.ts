@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import type { DocumentKind } from './document-rules';
 import { Observable } from 'rxjs';
 
 export type TaxRegime = 'SIMPLES_NACIONAL' | 'MEI';
@@ -73,6 +74,7 @@ export interface NfceDocument {
   authorizedAt: string | null;
   cancelledAt: string | null;
   simplesWarning?: string | null;
+  createdAt?: string | null;
 }
 
 export type SimplesActivity = '01' | '02' | '03' | '04' | '90';
@@ -117,6 +119,7 @@ export interface FiscalReturnDocument {
   lastError: string | null;
   total: number | null;
   authorizedAt: string | null;
+  createdAt?: string | null;
 }
 
 export function fiscalReturnLabel(document: FiscalReturnDocument | undefined): string {
@@ -136,6 +139,26 @@ export function fiscalReturnLabel(document: FiscalReturnDocument | undefined): s
         ? 'NF-e de devolução em processamento: a SEFAZ não respondeu, tentando de novo'
         : 'Enviando NF-e de devolução para a SEFAZ...';
   }
+}
+
+export interface DocumentQuery {
+  start: string;
+  end: string;
+  status: string;
+  numero: number | null;
+  page: number;
+}
+
+export interface DocumentPage<T> {
+  items: T[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface DocumentOf {
+  nfce: NfceDocument;
+  returns: FiscalReturnDocument;
 }
 
 export interface FiscalPreferences {
@@ -208,6 +231,17 @@ export class FiscalService {
 
   issueNfce(saleId: string, consumerCpf: string | null): Observable<NfceDocument> {
     return this.http.post<NfceDocument>(`${this.base}/nfce/${saleId}/issue`, { consumerCpf });
+  }
+
+  searchDocuments<K extends DocumentKind>(kind: K, query: DocumentQuery): Observable<DocumentPage<DocumentOf[K]>> {
+    let params = new HttpParams().set('start', query.start).set('end', query.end).set('page', query.page);
+    if (query.status) params = params.set('status', query.status);
+    if (query.numero) params = params.set('numero', query.numero);
+    return this.http.get<DocumentPage<DocumentOf[K]>>(`${this.base}/documents/${kind}`, { params });
+  }
+
+  voidNfce(saleId: string, reason: string): Observable<NfceDocument> {
+    return this.http.post<NfceDocument>(`${this.base}/nfce/${saleId}/void`, { reason });
   }
 
   cancelNfce(saleId: string, reason: string): Observable<NfceDocument> {

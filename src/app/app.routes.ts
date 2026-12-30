@@ -267,6 +267,14 @@ export const routes: Routes = [
     canActivate: [adminGuard]
   },
   {
+    path: 'fiscal/documentos',
+    title: 'Notas emitidas | BiniTech PDV',
+    data: seo({ title: 'Notas emitidas | BiniTech PDV', noindex: true }),
+    loadComponent: () =>
+      import('./fiscal/fiscal-documents.component').then(m => m.FiscalDocumentsComponent),
+    canActivate: [adminGuard]
+  },
+  {
     path: 'delivery',
     title: 'Delivery | BiniTech PDV',
     data: seo({ title: 'Delivery | BiniTech PDV', noindex: true }),

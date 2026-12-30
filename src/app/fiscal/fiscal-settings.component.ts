@@ -69,6 +69,7 @@ function emptyForm(): FiscalIssuerRequest {
         <a routerLink="/pdv" class="back">← Voltar ao PDV</a>
         <h1>Nota Fiscal (NFC-e)</h1>
         <p class="subtitle">A NFC-e é emitida direto na SEFAZ e assinada com o certificado digital A1 da sua loja.</p>
+        <a mat-stroked-button routerLink="/fiscal/documentos">Ver notas emitidas</a>
       </header>
 
       <div *ngIf="loading()" class="loading"><mat-spinner diameter="36"></mat-spinner></div>
