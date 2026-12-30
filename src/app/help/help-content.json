@@ -22,6 +22,17 @@
       }
     },
     {
+      "id": "notas-emitidas",
+      "date": "2026-12-29",
+      "title": "Lista de notas emitidas",
+      "text": "Veja as NFC-e e as NF-e de devolução por período, situação e número. Dá para reimprimir, cancelar no prazo, emitir de novo uma nota rejeitada e inutilizar o número dela.",
+      "link": {
+        "label": "Ver notas emitidas",
+        "route": "/fiscal/documentos",
+        "adminOnly": true
+      }
+    },
+    {
       "id": "fechamento-por-canal",
       "date": "2026-12-29",
       "title": "Balcão e delivery separados no fechamento",
