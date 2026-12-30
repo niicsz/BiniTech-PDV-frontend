@@ -69,7 +69,7 @@ import { SaleService } from '../../services/sale.service';
     .overlay { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.6); }
     .dialog { width:min(460px, 100%); max-height:calc(100dvh - 32px); overflow-y:auto; padding:20px 22px; border-radius:var(--radius-md); background:var(--surface); color:var(--text); }
     header { display:flex; align-items:center; gap:10px; }
-    header mat-icon { color:var(--error); }
+    header mat-icon { color:var(--danger); }
     h3 { margin:0; font-size:18px; font-weight:700; }
     .total { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:16px 0 8px; }
     .total strong { font-size:26px; }
@@ -79,9 +79,9 @@ import { SaleService } from '../../services/sale.service';
     label { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600; }
     select { min-height:44px; padding:0 10px; border:1.5px solid var(--border); border-radius:var(--radius); background:var(--surface); color:var(--text); font:inherit; font-size:15px; }
     .hint { margin:12px 0 0; font-size:13px; line-height:1.5; color:var(--text-secondary); }
-    .error { margin:12px 0 0; font-size:14px; color:var(--error); }
+    .error { margin:12px 0 0; font-size:14px; color:var(--danger); }
     footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:18px; }
-    .danger:not(:disabled) { background:var(--error); color:#fff; }
+    .danger:not(:disabled) { background:var(--danger); color:#fff; }
   `],
 })
 export class LastSaleDialogComponent implements OnInit {
