@@ -83,7 +83,7 @@ interface PixSaleContext {
     MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
-  styleUrls: ['./pos-screen.component.scss']
+  styleUrls: ['./pos-screen.component.scss', './pos-touch.scss']
 })
 export class PosScreenComponent implements OnInit, OnDestroy {
 
