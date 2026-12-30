@@ -21,7 +21,9 @@ import {
   PLAN_MONTHLY_PRICE,
   brl,
   cycleSummary,
+  operatorsLabel,
   parseCycle,
+  productsLabel,
   yearlyLinkNotice,
   yearlyPrice,
 } from './core/plans';
@@ -94,9 +96,9 @@ import { TenantPublicService } from './tenant-public.service';
           <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
             <mat-label>Plano</mat-label>
             <mat-select formControlName="planId">
-              <mat-option value="starter">Starter — {{ price('starter') }} · 1 operador · 3.000 produtos</mat-option>
-              <mat-option value="pro">Pro — {{ price('pro') }} · 3 operadores · 10.000 produtos</mat-option>
-              <mat-option value="enterprise">Enterprise — {{ price('enterprise') }} · 10 operadores · produtos ilimitados</mat-option>
+              <mat-option value="starter">Starter — {{ price('starter') }} · {{ limits('starter') }}</mat-option>
+              <mat-option value="pro">Pro — {{ price('pro') }} · {{ limits('pro') }}</mat-option>
+              <mat-option value="enterprise">Enterprise — {{ price('enterprise') }} · {{ limits('enterprise') }}</mat-option>
             </mat-select>
             <mat-hint>7 dias grátis, sem cartão. Vendas ilimitadas em todos. Dá para mudar de plano depois.</mat-hint>
           </mat-form-field>
@@ -284,6 +286,10 @@ export class SignupComponent {
   useMonthly(): void {
     this.form.get('cycle')?.setValue('MONTHLY');
     this.analytics.track('signup_cycle_changed', { billing_cycle: 'monthly', source: 'link_notice' });
+  }
+
+  limits(plan: string): string {
+    return `${operatorsLabel(plan)} · ${productsLabel(plan)}`;
   }
 
   price(plan: string): string {
