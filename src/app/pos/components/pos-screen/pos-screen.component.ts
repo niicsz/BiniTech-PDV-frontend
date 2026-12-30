@@ -77,10 +77,10 @@ interface PixSaleContext {
 @Component({
   selector: 'app-pos-screen',
   imports: [
+    TouchProductsComponent, NumericKeypadComponent,
     CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent, ManagerPinDialogComponent,
     CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent,
-    MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule,
-    TouchProductsComponent, NumericKeypadComponent
+    MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
   styleUrls: ['./pos-screen.component.scss']
