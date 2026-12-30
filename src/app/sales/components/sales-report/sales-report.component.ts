@@ -8,6 +8,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatChipsModule } from '@angular/material/chips';
+import { CustomerPickerComponent } from '../../../customers/customer-picker.component';
+import { CustomerAccount } from '../../../customers/customer.service';
 import { SaleService } from '../../../pos/services/sale.service';
 import { RefundMethod, SaleDTO, SaleReturnDTO } from '../../../shared/models/api.models';
 import { AnalyticsService } from '../../../core/analytics.service';
@@ -23,7 +25,7 @@ import { SalesResultComponent, SalesResultView } from '../sales-result/sales-res
 import { ProductUnit, formatQuantity, isWeighed, roundQuantity } from '../../../shared/utils/quantity';
 import { buildReturnReceipt, buildSaleReceipt, netSubtotal, printMatrix } from '../../../shared/receipt/matrix-receipt';
 import {
-  REFUND_LABELS, hasOpenCrediario, netAmount, netCost, returnedQuantity, round2, saleStatus,
+  REFUND_LABELS, hasOpenCrediario, netAmount, netCost, returnedQuantity, round2, saleStatus, storeCreditShare,
 } from '../../sale-amounts';
 
 interface ReturnableItem {
@@ -50,7 +52,8 @@ type ReportTab = 'sales' | 'products' | SalesResultView;
   imports: [
     CommonModule, FormsModule, RouterLink,
     MatCardModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatChipsModule, MatrixReceiptComponent, SalesResultComponent, ProductOutflowComponent
+    MatFormFieldModule, MatInputModule, MatChipsModule, MatrixReceiptComponent, SalesResultComponent, ProductOutflowComponent,
+    CustomerPickerComponent
   ],
   templateUrl: './sales-report.component.html',
   styleUrls: ['./sales-report.component.scss']
@@ -83,7 +86,9 @@ export class SalesReportComponent implements OnInit {
   returnBusy = false;
   returnMessage = '';
   lastReturn: SaleReturnDTO | null = null;
-  readonly refundOptions: RefundMethod[] = ['CASH', 'PIX', 'CREDIT_CARD', 'DEBIT_CARD'];
+  readonly refundOptions: RefundMethod[] = ['CASH', 'PIX', 'CREDIT_CARD', 'DEBIT_CARD', 'STORE_CREDIT'];
+  creditCustomer: CustomerAccount | null = null;
+  pickingCustomer = false;
   readonly refundLabels = REFUND_LABELS;
   totalReturned = 0;
   fiscalReturns: Record<string, FiscalReturnDocument> = {};
@@ -200,7 +205,8 @@ export class SalesReportComponent implements OnInit {
       'CREDIT_CARD': 'Crédito',
       'DEBIT_CARD': 'Débito',
       'PIX': 'PIX',
-      'CREDIARIO': 'Crediário'
+      'CREDIARIO': 'Crediário',
+      'STORE_CREDIT': 'Crédito na loja'
     };
     return method ? (labels[method] || method) : '';
   }
@@ -275,11 +281,30 @@ export class SalesReportComponent implements OnInit {
       .filter(item => item.available > 0);
     this.returnQuantities = {};
     this.refundMethod = this.openCrediario ? 'DEBT_DEDUCTION' : 'CASH';
+    this.creditCustomer = null;
     this.restock = true;
     this.returnReason = '';
     this.returnMessage = '';
     this.lastReturn = null;
     this.returnMode = true;
+  }
+
+  get needsCreditCustomer(): boolean {
+    return !this.openCrediario && this.refundMethod === 'STORE_CREDIT' && !this.selectedSale?.customerId && !this.creditCustomer;
+  }
+
+  get creditCustomerName(): string {
+    return this.creditCustomer?.name ?? (this.selectedSale?.customerId ? this.selectedSale.customerName ?? '' : '');
+  }
+
+  get creditShare(): number {
+    if (!this.selectedSale || this.refundMethod === 'STORE_CREDIT') return 0;
+    return storeCreditShare(this.selectedSale, this.returnTotal);
+  }
+
+  pickCreditCustomer(customer: CustomerAccount): void {
+    this.creditCustomer = customer;
+    this.pickingCustomer = false;
   }
 
   returnEverything(): void {
@@ -303,6 +328,10 @@ export class SalesReportComponent implements OnInit {
       this.returnMessage = 'Escolha a quantidade de ao menos um item.';
       return;
     }
+    if (this.needsCreditCustomer) {
+      this.returnMessage = 'Escolha o cliente que vai receber o crédito.';
+      return;
+    }
     this.returnBusy = true;
     this.returnMessage = '';
     this.saleService.registerReturn(sale.id, {
@@ -310,6 +339,7 @@ export class SalesReportComponent implements OnInit {
       refundMethod: this.openCrediario ? 'DEBT_DEDUCTION' : this.refundMethod,
       reason: this.returnReason.trim() || undefined,
       restock: this.restock,
+      ...(this.refundMethod === 'STORE_CREDIT' && this.creditCustomer ? { customerId: this.creditCustomer.id } : {}),
     }).subscribe({
       next: (updated) => this.onReturnRegistered(updated),
       error: (err) => {

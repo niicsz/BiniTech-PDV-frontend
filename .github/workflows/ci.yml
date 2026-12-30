@@ -73,6 +73,9 @@ jobs:
       - name: Test customers
         run: npm run test:clientes
 
+      - name: Testes do crédito na loja
+        run: npm run test:credito
+
       - name: Test stores
         run: npm run test:lojas
 

@@ -7,7 +7,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 import { ManagerApprovalService } from '../../../approvals/manager-approval.service';
 import { AnalyticsService } from '../../../core/analytics.service';
-import { REFUND_LABELS } from '../../../sales/sale-amounts';
+import { CustomerPickerComponent } from '../../../customers/customer-picker.component';
+import { CustomerAccount } from '../../../customers/customer.service';
+import { REFUND_LABELS, storeCreditShare } from '../../../sales/sale-amounts';
 import { RefundMethod, SaleDTO } from '../../../shared/models/api.models';
 import { formatQuantity } from '../../../shared/utils/quantity';
 import { cancellationBlock, refundChoices, suggestedRefund } from '../../last-sale';
@@ -15,7 +17,7 @@ import { SaleService } from '../../services/sale.service';
 
 @Component({
   selector: 'app-last-sale-dialog',
-  imports: [CurrencyPipe, DatePipe, FormsModule, MatButtonModule, MatIconModule],
+  imports: [CurrencyPipe, DatePipe, FormsModule, MatButtonModule, MatIconModule, CustomerPickerComponent],
   template: `
     <div class="overlay">
       <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="last-sale-title">
@@ -48,6 +50,14 @@ import { SaleService } from '../../services/sale.service';
               }
             </select>
           </label>
+          @if (refund() === 'STORE_CREDIT') {
+            <p class="hint">
+              {{ creditCustomer() ? 'O crédito vai para ' + creditCustomer() + '.' : 'Escolha quem recebe o crédito.' }}
+              <button mat-button type="button" (click)="picking.set(true)">{{ creditCustomer() ? 'Trocar' : 'Escolher cliente' }}</button>
+            </p>
+          } @else if (creditShare() > 0) {
+            <p class="hint">{{ creditShare() | currency: 'BRL' }} voltam como crédito na loja, porque foi assim que o cliente pagou essa parte.</p>
+          }
           <p class="hint">
             Os produtos voltam ao estoque. A nota, se houver, é cancelada quando ainda está no prazo.
             Cartão e Pix precisam ser estornados na maquininha ou no banco.
@@ -57,13 +67,14 @@ import { SaleService } from '../../services/sale.service';
         <footer>
           <button mat-stroked-button type="button" [disabled]="busy()" (click)="closed.emit()">Voltar (Esc)</button>
           @if (sale() && !blocked()) {
-            <button mat-flat-button class="danger" type="button" [disabled]="busy() || !refund()" (click)="confirm()">
+            <button mat-flat-button class="danger" type="button" [disabled]="busy() || !refund() || (refund() === 'STORE_CREDIT' && !creditCustomer())" (click)="confirm()">
               {{ busy() ? 'Cancelando...' : 'Cancelar a venda' }}
             </button>
           }
         </footer>
       </section>
     </div>
+    @if (picking()) { <app-customer-picker (picked)="pick($event)" (closed)="picking.set(false)" /> }
   `,
   styles: [`
     .overlay { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.6); }
@@ -99,6 +110,13 @@ export class LastSaleDialogComponent implements OnInit {
   readonly error = signal('');
   readonly sale = signal<SaleDTO | null>(null);
   readonly refund = signal<RefundMethod | null>(null);
+  readonly picking = signal(false);
+  readonly chosen = signal<CustomerAccount | null>(null);
+  readonly creditCustomer = computed(() => this.chosen()?.name ?? (this.sale()?.customerId ? this.sale()?.customerName ?? '' : ''));
+  readonly creditShare = computed(() => {
+    const sale = this.sale();
+    return sale ? storeCreditShare(sale, sale.totalAmount ?? 0) : 0;
+  });
   private readonly failed = signal(false);
   readonly blocked = computed(() => (this.failed() ? 'Não foi possível buscar a última venda. Confira a internet e tente de novo.' : cancellationBlock(this.sale())));
   readonly choices = computed(() => {
@@ -122,7 +140,12 @@ export class LastSaleDialogComponent implements OnInit {
 
   @HostListener('window:keydown.escape')
   onEscape(): void {
-    if (!this.busy() && !this.approvals.prompt()) this.closed.emit();
+    if (!this.busy() && !this.picking() && !this.approvals.prompt()) this.closed.emit();
+  }
+
+  pick(customer: CustomerAccount): void {
+    this.chosen.set(customer);
+    this.picking.set(false);
   }
 
   async confirm(): Promise<void> {
@@ -138,7 +161,7 @@ export class LastSaleDialogComponent implements OnInit {
         this.error.set(approval.reason);
         return;
       }
-      const updated = await firstValueFrom(this.sales.cancelLast(sale.id, refund, approval.approvalId));
+      const updated = await firstValueFrom(this.sales.cancelLast(sale.id, refund, approval.approvalId, refund === 'STORE_CREDIT' ? this.chosen()?.id : undefined));
       this.analytics.track('last_sale_cancelled', { refund_method: refund });
       this.cancelled.emit(updated);
     } catch (error) {

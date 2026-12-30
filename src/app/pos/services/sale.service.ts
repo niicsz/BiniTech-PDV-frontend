@@ -83,8 +83,8 @@ export class SaleService {
     return this.http.get<SaleDTO | null>(`${this.baseUrl}/last`);
   }
 
-  cancelLast(id: string, refundMethod: RefundMethod, approvalId?: string): Observable<SaleDTO> {
-    return this.http.post<SaleDTO>(`${this.baseUrl}/${id}/cancel`, { refundMethod, approvalId }).pipe(
+  cancelLast(id: string, refundMethod: RefundMethod, approvalId?: string, customerId?: string): Observable<SaleDTO> {
+    return this.http.post<SaleDTO>(`${this.baseUrl}/${id}/cancel`, { refundMethod, approvalId, customerId }).pipe(
       tap(updated => {
         if (updated.payments?.some(p => p.method === 'CREDIARIO')) this.debtsChanged.next();
       })

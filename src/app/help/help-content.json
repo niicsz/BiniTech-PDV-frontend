@@ -1,6 +1,16 @@
 {
   "news": [
     {
+      "id": "credito-na-loja",
+      "date": "2026-12-30",
+      "title": "Crédito do cliente na loja",
+      "text": "A devolução agora pode virar crédito para o cliente gastar depois. No caixa, identifique o cliente com F1 e o saldo aparece no pagamento. O administrador também lança vales na tela Clientes.",
+      "link": {
+        "label": "Abrir clientes",
+        "route": "/clientes"
+      }
+    },
+    {
       "id": "cancelar-ultima-venda",
       "date": "2026-12-30",
       "title": "Cancelar a última venda no caixa",
@@ -249,6 +259,22 @@
       ],
       "link": {
         "label": "Ver clientes",
+        "route": "/clientes"
+      }
+    },
+    {
+      "id": "credito-na-loja",
+      "title": "Dar e usar crédito na loja",
+      "keywords": "vale voucher troca saldo devolução presente",
+      "steps": [
+        "Na devolução, escolha Crédito na loja em Reembolso e diga qual cliente recebe.",
+        "Para dar um vale, o administrador abre Clientes, toca no nome e usa Lançar crédito. Esse lançamento não entra no caixa.",
+        "Para usar, aperte F1 no caixa, escolha o cliente e, no pagamento, toque em Crédito na loja. O que faltar vai em outra forma de pagamento.",
+        "Se uma compra paga com crédito for devolvida, essa parte volta como crédito, não em dinheiro.",
+        "O crédito só funciona com internet."
+      ],
+      "link": {
+        "label": "Abrir clientes",
         "route": "/clientes"
       }
     },

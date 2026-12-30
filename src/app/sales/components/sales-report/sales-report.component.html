@@ -263,7 +263,8 @@
     <output class="return-success" *ngIf="lastReturn">
       <mat-icon>check_circle</mat-icon>
       <span>Devolução de R$ {{ lastReturn.refundAmount | number:'1.2-2' }} registrada
-        ({{ lastReturn.refundMethod ? refundLabels[lastReturn.refundMethod] : '' }}).</span>
+        ({{ lastReturn.refundMethod ? refundLabels[lastReturn.refundMethod] : '' }}).
+        <ng-container *ngIf="lastReturn.storeCredit && lastReturn.refundMethod !== 'STORE_CREDIT'">R$ {{ lastReturn.storeCredit | number:'1.2-2' }} viraram crédito na loja.</ng-container></span>
       <button mat-stroked-button (click)="printReturn(lastReturn)">
         <mat-icon>print</mat-icon>
         Imprimir comprovante de devolução
@@ -300,6 +301,13 @@
             <option *ngFor="let option of refundOptions" [ngValue]="option">{{ refundLabels[option] }}</option>
           </select>
         </label>
+        <p class="return-hint" *ngIf="!openCrediario && refundMethod === 'STORE_CREDIT'">
+          {{ creditCustomerName ? 'O crédito vai para ' + creditCustomerName + '.' : 'Escolha quem recebe o crédito.' }}
+          <button mat-button type="button" (click)="pickingCustomer = true">{{ creditCustomerName ? 'Trocar' : 'Escolher cliente' }}</button>
+        </p>
+        <p class="return-hint" *ngIf="creditShare > 0">
+          R$ {{ creditShare | number:'1.2-2' }} voltam como crédito na loja, porque foi assim que o cliente pagou essa parte.
+        </p>
         <p class="return-hint" *ngIf="openCrediario">
           Venda no fiado ainda não paga: o valor devolvido será abatido do débito do cliente.
         </p>
@@ -396,3 +404,5 @@
     </div>
   </dialog>
 </div>
+
+<app-customer-picker *ngIf="pickingCustomer" (picked)="pickCreditCustomer($event)" (closed)="pickingCustomer = false"></app-customer-picker>

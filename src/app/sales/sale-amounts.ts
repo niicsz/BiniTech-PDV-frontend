@@ -1,4 +1,4 @@
-import { RefundMethod, SaleDTO, SaleStatus } from '../shared/models/api.models';
+import type { RefundMethod, SaleDTO, SaleStatus } from '../shared/models/api.models';
 
 export const REFUND_LABELS: Record<RefundMethod, string> = {
   CASH: 'Dinheiro',
@@ -6,6 +6,7 @@ export const REFUND_LABELS: Record<RefundMethod, string> = {
   CREDIT_CARD: 'Estorno no cartão de crédito',
   DEBIT_CARD: 'Estorno no cartão de débito',
   DEBT_DEDUCTION: 'Abatido do fiado',
+  STORE_CREDIT: 'Crédito na loja',
 };
 
 export function round2(value: number): number {
@@ -29,6 +30,17 @@ export function returnedQuantity(sale: SaleDTO, productId: string | undefined): 
     .flatMap(r => r.items ?? [])
     .filter(item => item.productId === productId)
     .reduce((sum, item) => sum + (item.quantity ?? 0), 0);
+}
+
+export function storeCreditUsed(sale: SaleDTO): number {
+  return round2((sale.payments ?? []).filter(p => p.method === 'STORE_CREDIT').reduce((sum, p) => sum + p.amount, 0));
+}
+
+export function storeCreditShare(sale: SaleDTO, refund: number): number {
+  const used = storeCreditUsed(sale);
+  if (used === 0) return 0;
+  const money = (sale.returns ?? []).reduce((sum, r) => sum + (r.refundAmount ?? 0) - (r.storeCredit ?? 0), 0);
+  return round2(Math.max(0, refund - Math.max(0, round2((sale.totalAmount ?? 0) - used - money))));
 }
 
 export function hasOpenCrediario(sale: SaleDTO): boolean {

@@ -11,7 +11,7 @@ export function lineRemoval(text: string, lines: number): LineRemoval {
 
 export function refundChoices(sale: SaleDTO): RefundMethod[] {
   const openCredit = !sale.paid && !!sale.payments?.some(payment => payment.method === 'CREDIARIO');
-  return openCredit ? ['DEBT_DEDUCTION'] : ['CASH', 'PIX', 'CREDIT_CARD', 'DEBIT_CARD'];
+  return openCredit ? ['DEBT_DEDUCTION'] : ['CASH', 'PIX', 'CREDIT_CARD', 'DEBIT_CARD', 'STORE_CREDIT'];
 }
 
 export function suggestedRefund(sale: SaleDTO): RefundMethod | null {
