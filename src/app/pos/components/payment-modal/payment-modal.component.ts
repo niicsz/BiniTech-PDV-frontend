@@ -904,8 +904,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
     this.crediarioError = '';
     this.cashFromBills = false;
     this.selectedMethod = method;
-    const remaining = this.getRemaining();
-    this.currentAmount = method === 'STORE_CREDIT' ? this.storeCreditUsable() : remaining > 0 ? round2(remaining) : this.finalTotal();
+    this.currentAmount = method === 'STORE_CREDIT' ? this.storeCreditUsable() : this.getRemaining() || this.finalTotal();
 
     setTimeout(() => {
       if (method === 'CREDIARIO') {
