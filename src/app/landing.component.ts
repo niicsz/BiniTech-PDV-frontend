@@ -13,6 +13,8 @@ import {
   EXTRA_USER_MONTHLY_PRICE,
   FREE_MONTHS,
   PLAN_MONTHLY_PRICE,
+  operatorsLabel,
+  productsLabel,
   brl,
   monthlyEquivalent,
   yearlyPrice,
@@ -727,18 +729,18 @@ export class LandingComponent {
   plans = [
     {
       name: 'Starter', price: PLAN_MONTHLY_PRICE['starter'], oldPrice: null as number | null, featured: false,
-      upgrades: [{ was: 'Até 300 vendas/mês', now: 'Vendas ilimitadas' }, { was: 'Até 200 produtos', now: 'Até 3.000 produtos' }],
-      items: ['1 operador de caixa', 'Crediário e devedores', 'Relatórios essenciais'],
+      upgrades: [{ was: 'Até 300 vendas/mês', now: 'Vendas ilimitadas' }, { was: 'Até 200 produtos', now: `Até ${productsLabel('starter')}` }],
+      items: [`${operatorsLabel('starter')} de caixa`, 'Crediário e devedores', 'Relatórios essenciais'],
     },
     {
       name: 'Pro', price: PLAN_MONTHLY_PRICE['pro'], oldPrice: 199 as number | null, featured: true,
-      upgrades: [{ was: 'Até 1.000 vendas/mês', now: 'Vendas ilimitadas' }, { was: 'Até 500 produtos', now: 'Até 10.000 produtos' }],
-      items: ['3 operadores de caixa', 'Crediário e devedores', 'Suporte prioritário'],
+      upgrades: [{ was: 'Até 1.000 vendas/mês', now: 'Vendas ilimitadas' }, { was: 'Até 500 produtos', now: `Até ${productsLabel('pro')}` }],
+      items: [`${operatorsLabel('pro')} de caixa`, 'Crediário e devedores', 'Suporte prioritário'],
     },
     {
       name: 'Enterprise', price: PLAN_MONTHLY_PRICE['enterprise'], oldPrice: null as number | null, featured: false,
       upgrades: [{ was: 'Até 5.000 vendas/mês', now: 'Vendas ilimitadas' }, { was: 'Até 2.000 produtos', now: 'Produtos ilimitados' }],
-      items: ['10 operadores de caixa', 'Crediário e devedores', 'Suporte prioritário'],
+      items: [`${operatorsLabel('enterprise')} de caixa`, 'Crediário e devedores', 'Suporte prioritário'],
     },
   ];
 

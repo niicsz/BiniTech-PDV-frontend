@@ -1,4 +1,13 @@
-import { FREE_MONTHS, PLAN_MONTHLY_PRICE, YEARLY_MONTHS_CHARGED, brl, yearlyPrice } from './plans';
+import {
+  EXTRA_USER_MONTHLY_PRICE,
+  FREE_MONTHS,
+  PLAN_MONTHLY_PRICE,
+  YEARLY_MONTHS_CHARGED,
+  brl,
+  operatorsLabel,
+  productsLabel,
+  yearlyPrice,
+} from './plans';
 
 const annual = (plan: string): string => `R$ ${brl(yearlyPrice(PLAN_MONTHLY_PRICE[plan]))}/ano`;
 
@@ -41,7 +50,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Quanto custa o BiniTech PDV?',
-    a: `Starter R$ ${PLAN_MONTHLY_PRICE['starter']}/mês (1 operador de caixa, até 3.000 produtos), Pro R$ ${PLAN_MONTHLY_PRICE['pro']}/mês (3 operadores, até 10.000 produtos) e Enterprise R$ ${PLAN_MONTHLY_PRICE['enterprise']}/mês (10 operadores, produtos ilimitados). Todos têm vendas ilimitadas. No anual, com ${FREE_MONTHS} meses grátis: Starter ${annual('starter')}, Pro ${annual('pro')} e Enterprise ${annual('enterprise')}. Paga no cartão, que renova sozinho, ou no Pix, 30 dias ou 12 meses por vez.`,
+    a: `Starter R$ ${PLAN_MONTHLY_PRICE['starter']}/mês (${operatorsLabel('starter')} de caixa, até ${productsLabel('starter')}), Pro R$ ${PLAN_MONTHLY_PRICE['pro']}/mês (${operatorsLabel('pro')}, até ${productsLabel('pro')}) e Enterprise R$ ${PLAN_MONTHLY_PRICE['enterprise']}/mês (${operatorsLabel('enterprise')}, ${productsLabel('enterprise')}). Todos têm vendas ilimitadas. No anual, com ${FREE_MONTHS} meses grátis: Starter ${annual('starter')}, Pro ${annual('pro')} e Enterprise ${annual('enterprise')}. Paga no cartão, que renova sozinho, ou no Pix, 30 dias ou 12 meses por vez.`,
   },
   {
     q: 'Tem desconto no plano anual?',
@@ -49,7 +58,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Posso ter mais operadores do que o meu plano permite?',
-    a: 'Sim. Em Assinatura você contrata usuários adicionais por R$ 30/mês cada, em qualquer plano, cobrados na mesma fatura. O administrador da loja não conta no limite de operadores.',
+    a: `Sim. Em Assinatura você contrata usuários adicionais por R$ ${EXTRA_USER_MONTHLY_PRICE}/mês cada, em qualquer plano, cobrados na mesma fatura. O administrador da loja não conta no limite de operadores.`,
   },
   {
     q: 'O que acontece se eu passar do limite de produtos?',

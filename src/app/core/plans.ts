@@ -11,6 +11,22 @@ export const PLAN_MONTHLY_PRICE: Record<string, number> = {
   free: 0,
 };
 
+export const PLAN_LIMITS: Record<string, { operators: number; products: number | null }> = {
+  starter: { operators: 1, products: 3000 },
+  pro: { operators: 3, products: 10000 },
+  enterprise: { operators: 10, products: null },
+};
+
+export function operatorsLabel(plan: string): string {
+  const { operators } = PLAN_LIMITS[plan];
+  return `${operators} ${operators === 1 ? 'operador' : 'operadores'}`;
+}
+
+export function productsLabel(plan: string): string {
+  const { products } = PLAN_LIMITS[plan];
+  return products === null ? 'produtos ilimitados' : `${products.toLocaleString('pt-BR')} produtos`;
+}
+
 export function yearlyPrice(monthly: number): number {
   return monthly * YEARLY_MONTHS_CHARGED;
 }
