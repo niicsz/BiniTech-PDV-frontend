@@ -95,6 +95,7 @@ export function shortcutGroups(settings: PosSettings): ShortcutGroup[] {
         { keys: '↑ ↓', label: 'Escolher na lista da busca' },
         { keys: 'F2', label: 'Alterar a quantidade ou o peso do último item' },
         { keys: 'Del', label: 'Remover o item selecionado' },
+        { keys: '-3 Enter', label: 'Remover o item pelo número da linha (no exemplo, o 3)' },
         { keys: 'F1', label: 'Identificar o cliente' },
         { keys: 'F3', label: 'Abrir uma comanda' },
         { keys: 'Esc', label: 'Fechar a janela aberta' },
@@ -114,6 +115,7 @@ export function shortcutGroups(settings: PosSettings): ShortcutGroup[] {
         ? [{ keys: 'S', label: 'Imprimir o comprovante' }, { keys: 'N ou Enter', label: 'Começar a próxima venda' }]
         : [{ keys: 'Enter', label: 'Começar a próxima venda' }],
     },
+    { title: 'Correção', items: [{ keys: 'Ctrl + Del', label: 'Cancelar a última venda' }] },
     { title: 'Ajuda', items: [{ keys: '?', label: 'Abrir esta lista de atalhos' }] },
   ];
 }

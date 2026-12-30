@@ -19,6 +19,7 @@ const ACTION_LABELS: Record<ApprovalAction, string> = {
   CREDIT: 'Fiado',
   REMOVE_ITEM: 'Item retirado',
   CLEAR_CART: 'Carrinho ou venda descartada',
+  CANCEL_SALE: 'Venda cancelada',
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -121,6 +122,8 @@ function dateInput(date: Date): string {
                     <span>{{ item.discount | currency: 'BRL' }} de {{ item.total | currency: 'BRL' }}{{ item.saleId ? ' · venda #' + item.saleId.slice(0, 8) : ' · não virou venda' }}</span>
                   } @else if (item.action === 'CREDIT') {
                     <span>{{ item.total | currency: 'BRL' }} para {{ item.customerName }}{{ item.saleId ? ' · venda #' + item.saleId.slice(0, 8) : ' · não virou venda' }}</span>
+                  } @else if (item.action === 'CANCEL_SALE') {
+                    <span>{{ item.total | currency: 'BRL' }}{{ item.saleId ? ' · venda #' + item.saleId.slice(0, 8) : ' · não foi cancelada' }}</span>
                   } @else {
                     <span>{{ item.description }}</span>
                   }

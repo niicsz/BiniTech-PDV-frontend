@@ -10,6 +10,11 @@ export type ApprovalAnswer =
   | { status: 'cancelled' }
   | { status: 'offline' };
 
+export type CancellationAnswer =
+  | { status: 'approved'; approvalId?: string }
+  | { status: 'cancelled' }
+  | { status: 'denied'; reason: string };
+
 export interface ApprovalPrompt {
   action: ApprovalAction;
   title: string;
@@ -47,6 +52,16 @@ export class ManagerApprovalService {
 
   askCredit(total: number, customerName: string): Promise<ApprovalAnswer> {
     return this.ask({ action: 'CREDIT', title: 'Liberar fiado', description: `Fiado para ${customerName}`, total, customerName });
+  }
+
+  async askCancellation(total: number, description: string): Promise<CancellationAnswer> {
+    if (this.auth.canManageTenantUsers()) return { status: 'approved' };
+    if (!this.approvals.settings().enabled) {
+      return { status: 'denied', reason: 'Só o administrador da loja pode cancelar vendas. Ele pode ligar a liberação do gerente para autorizar aqui no caixa.' };
+    }
+    const answer = await this.ask({ action: 'CANCEL_SALE', title: 'Liberar cancelamento', description, total });
+    if (answer.status === 'offline') return { status: 'denied', reason: 'Sem internet não dá para cancelar a venda.' };
+    return answer.status === 'approved' ? { status: 'approved', approvalId: answer.approval.id } : { status: 'cancelled' };
   }
 
   async confirmRemoval(action: ApprovalAction, title: string, description: string): Promise<boolean> {

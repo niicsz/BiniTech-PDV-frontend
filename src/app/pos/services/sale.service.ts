@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, Subject, tap } from 'rxjs';
-import { SaleDTO, CreateSaleDTO, CreateSaleReturnDTO, ProductSalesSummaryDTO } from '../../shared/models/api.models';
+import { SaleDTO, CreateSaleDTO, CreateSaleReturnDTO, ProductSalesSummaryDTO, RefundMethod } from '../../shared/models/api.models';
 
 import { SalesResult } from '../../sales/components/sales-result/abc-curve';
 
@@ -77,6 +77,18 @@ export class SaleService {
 
   markReviewed(id: string): Observable<SaleDTO> {
     return this.http.post<SaleDTO>(`${this.baseUrl}/${id}/review`, {});
+  }
+
+  lastSale(): Observable<SaleDTO | null> {
+    return this.http.get<SaleDTO | null>(`${this.baseUrl}/last`);
+  }
+
+  cancelLast(id: string, refundMethod: RefundMethod, approvalId?: string): Observable<SaleDTO> {
+    return this.http.post<SaleDTO>(`${this.baseUrl}/${id}/cancel`, { refundMethod, approvalId }).pipe(
+      tap(updated => {
+        if (updated.payments?.some(p => p.method === 'CREDIARIO')) this.debtsChanged.next();
+      })
+    );
   }
 
   registerReturn(id: string, request: CreateSaleReturnDTO): Observable<SaleDTO> {

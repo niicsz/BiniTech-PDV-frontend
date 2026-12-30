@@ -1,6 +1,16 @@
 {
   "news": [
     {
+      "id": "cancelar-ultima-venda",
+      "date": "2026-12-30",
+      "title": "Cancelar a última venda no caixa",
+      "text": "Errou a venda? Na Frente de Caixa, com o carrinho vazio, use Cancelar última venda ou Ctrl + Delete. O operador precisa da liberação do gerente. Para tirar um item do carrinho pelo número da linha, digite -3 e aperte Enter.",
+      "link": {
+        "label": "Abrir a Frente de Caixa",
+        "route": "/pdv"
+      }
+    },
+    {
       "id": "aviso-pedido-delivery",
       "date": "2026-12-29",
       "title": "Aviso e impressão de pedido novo do delivery",
@@ -170,6 +180,22 @@
         "F2 muda a quantidade ou o peso do último item. Delete remove o item selecionado.",
         "Escolha a forma de pagamento: F4 dinheiro, F7 crédito, F8 débito, F9 Pix e F10 crediário.",
         "Dá para dividir o pagamento em mais de uma forma. No dinheiro, o caixa calcula o troco."
+      ],
+      "link": {
+        "label": "Abrir a Frente de Caixa",
+        "route": "/pdv"
+      }
+    },
+    {
+      "id": "cancelar-ultima-venda",
+      "title": "Cancelar a última venda",
+      "keywords": "estorno desfazer erro devolução cancelamento item linha",
+      "steps": [
+        "Na Frente de Caixa, com o carrinho vazio, clique em Cancelar última venda ou aperte Ctrl + Delete.",
+        "Confira o valor, a hora e os produtos, e escolha como o dinheiro volta para o cliente.",
+        "O operador precisa da liberação do gerente. O administrador cancela direto.",
+        "Os produtos voltam ao estoque e a NFC-e é cancelada se ainda estiver no prazo. Cartão e Pix precisam ser estornados na maquininha ou no banco.",
+        "Para uma venda mais antiga, registre a devolução em Vendas."
       ],
       "link": {
         "label": "Abrir a Frente de Caixa",

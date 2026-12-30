@@ -53,6 +53,8 @@ import { OfflineRemovalsService } from '../../../approvals/offline-removals.serv
 import { CustomerPickerComponent } from '../../../customers/customer-picker.component';
 import { ReceiveCreditComponent } from '../../../customers/receive-credit.component';
 import { PosHelpComponent } from '../pos-help/pos-help.component';
+import { LastSaleDialogComponent } from '../last-sale-dialog/last-sale-dialog.component';
+import { lineRemoval } from '../../last-sale';
 import { PosSettingsService } from '../../pos-settings.service';
 import { METHOD_INFO, methodForKey } from '../../pos-settings';
 import { CreditReceipt, CustomerAccount, CustomerService } from '../../../customers/customer.service';
@@ -75,7 +77,7 @@ interface PixSaleContext {
   selector: 'app-pos-screen',
   imports: [
     CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent, ManagerPinDialogComponent,
-    CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent,
+    CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent, LastSaleDialogComponent,
     MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
@@ -125,6 +127,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   initialPaymentMethod: PaymentMethodEnum | null = null;
   quickCash = false;
   showHelp = false;
+  showLastSale = false;
   receiptPrinted = false;
   readonly posSettings = inject(PosSettingsService);
   readonly receiptMode = computed(() => this.posSettings.settings().receiptPrint);
@@ -498,6 +501,11 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       this.payExactCash();
       return true;
     }
+    if (event.key === 'Delete' && event.ctrlKey) {
+      event.preventDefault();
+      this.openLastSale();
+      return true;
+    }
     return false;
   }
 
@@ -527,6 +535,25 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       return true;
     }
     return false;
+  }
+
+  openLastSale(): void {
+    if (this.cart.length > 0) {
+      this.showStatus('Termine ou limpe a venda atual antes de cancelar a última.', 'info');
+      return;
+    }
+    this.showLastSale = true;
+  }
+
+  closeLastSale(): void {
+    this.showLastSale = false;
+    this.focusBarcode();
+  }
+
+  onLastSaleCancelled(sale: SaleDTO): void {
+    this.closeLastSale();
+    this.loadProducts();
+    this.showStatus(`Venda de R$ ${(sale.totalAmount ?? 0).toFixed(2).replace('.', ',')} cancelada. Os produtos voltaram ao estoque.`, 'success');
   }
 
   openHelp(): void {
@@ -566,7 +593,7 @@ export class PosScreenComponent implements OnInit, OnDestroy {
     if (this.handleReceiptKeys(event)) {
       return true;
     }
-    if (this.cashBar?.dialogOpen || this.pixCharge || this.showCustomerPicker || this.receivingCredit) {
+    if (this.showLastSale || this.cashBar?.dialogOpen || this.pixCharge || this.showCustomerPicker || this.receivingCredit) {
       return true;
     }
     if (this.showOutOfStockModal) {
@@ -644,6 +671,18 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       this.barcodeValue = '';
       this.hideDropdown();
       this.focusBarcode();
+      return;
+    }
+
+    const removal = lineRemoval(barcode, this.cart.length);
+    if (removal.status !== 'none') {
+      this.barcodeValue = '';
+      this.hideDropdown();
+      if (removal.status === 'remove') {
+        void this.removeItem(removal.index);
+      } else {
+        this.showStatus(`Não existe item no número ${barcode.slice(1)} do carrinho.`, 'error');
+      }
       return;
     }
 
