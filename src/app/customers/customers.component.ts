@@ -17,6 +17,7 @@ import { CustomerFormComponent } from './customer-form.component';
 import { receiptMessage } from './customer-rules';
 import { CreditReceipt, CustomerAccount, CustomerService, CustomerSummary, customerErrorMessage } from './customer.service';
 import { ReceiveCreditComponent } from './receive-credit.component';
+import { StoreCreditComponent } from './store-credit.component';
 
 const PAGE_LIMIT = 100;
 
@@ -24,7 +25,7 @@ const PAGE_LIMIT = 100;
   selector: 'app-customers',
   imports: [
     CurrencyPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSnackBarModule,
-    CustomerFormComponent, ReceiveCreditComponent,
+    CustomerFormComponent, ReceiveCreditComponent, StoreCreditComponent,
   ],
   template: `
     <div class="page">
@@ -73,6 +74,7 @@ const PAGE_LIMIT = 100;
                       <app-customer-form [customer]="a" (saved)="onSaved($event)" (cancelled)="editing.set(false)" />
                     } @else {
                       <p>Fiado em aberto: <strong [class.debt]="a.openCredit > 0">{{ a.openCredit | currency: 'BRL' }}</strong></p>
+                      <app-store-credit [customerId]="a.id" [canAdjust]="canDelete" (changed)="load(a.id)" />
                       @if (a.document) { <p>CPF ou CNPJ: {{ formatDocument(a.document) }}</p> }
                       @if (a.notes) { <p class="notes">{{ a.notes }}</p> }
                       <div class="actions">
@@ -81,7 +83,7 @@ const PAGE_LIMIT = 100;
                           <a mat-stroked-button target="_blank" rel="noopener noreferrer" [href]="reminderUrl(a)">Lembrar no WhatsApp</a>
                         }
                         <button mat-stroked-button type="button" (click)="editing.set(true)">Editar</button>
-                        @if (canDelete && a.openCredit === 0) {
+                        @if (canDelete && a.openCredit === 0 && !a.storeCredit) {
                           <button mat-button type="button" (click)="remove(a)">Excluir</button>
                         }
                       </div>
@@ -213,7 +215,7 @@ export class CustomersComponent implements OnInit {
     });
   }
 
-  private load(id: string): void {
+  load(id: string): void {
     this.service.get(id).subscribe({
       next: account => {
         this.error.set('');

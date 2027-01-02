@@ -23,6 +23,7 @@ export const METHOD_INFO: Record<PaymentMethodEnum, MethodInfo> = {
   DEBIT_CARD: { label: 'Débito', icon: 'credit_card', key: 'F8', css: 'debit-btn' },
   PIX: { label: 'PIX', icon: 'pix', key: 'F9', css: 'pix-btn' },
   CREDIARIO: { label: 'Crediário', icon: 'account_balance_wallet', key: 'F10', css: 'crediario-btn' },
+  STORE_CREDIT: { label: 'Crédito na loja', icon: 'redeem', key: '', css: '' },
 };
 
 export const DEFAULT_POS_SETTINGS: PosSettings = { receiptPrint: 'ASK', paymentMethods: [...ALL_METHODS], serviceFeePercent: 0 };

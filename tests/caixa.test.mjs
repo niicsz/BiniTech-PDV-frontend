@@ -113,7 +113,8 @@ test('o reembolso sugerido segue a forma de pagamento da venda', () => {
   assert.equal(suggestedRefund(sale('CREDIARIO')), 'DEBT_DEDUCTION');
   assert.deepEqual(refundChoices(sale('CASH', 'CREDIARIO')), ['DEBT_DEDUCTION']);
   assert.equal(suggestedRefund({ ...sale('CREDIARIO'), paid: true }), null);
-  assert.equal(refundChoices({ ...sale('CREDIARIO'), paid: true }).length, 4);
+  assert.equal(refundChoices({ ...sale('CREDIARIO'), paid: true }).length, 5);
+  assert.equal(suggestedRefund(sale('STORE_CREDIT')), 'STORE_CREDIT');
 });
 
 test('só a venda sem devolução pode ser cancelada', () => {

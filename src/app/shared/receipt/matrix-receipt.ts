@@ -11,6 +11,7 @@ const PAYMENT_LABELS: Record<string, string> = {
   DEBIT_CARD: 'Cartao de Debito',
   PIX: 'PIX',
   CREDIARIO: 'Crediario / Fiado',
+  STORE_CREDIT: 'Credito na loja',
 };
 
 const REFUND_LABELS: Record<RefundMethod, string> = {
@@ -19,6 +20,7 @@ const REFUND_LABELS: Record<RefundMethod, string> = {
   CREDIT_CARD: 'Estorno cartao credito',
   DEBIT_CARD: 'Estorno cartao debito',
   DEBT_DEDUCTION: 'Abatido do fiado',
+  STORE_CREDIT: 'Credito na loja',
 };
 
 export interface ReceiptOptions {
@@ -352,6 +354,7 @@ export function buildReturnReceipt(
       saleReturn.refundMethod ? REFUND_LABELS[saleReturn.refundMethod] : '',
       width,
     ),
+    ...storeCreditLine(saleReturn, width),
     columns('Estoque', saleReturn.restocked ? 'Itens voltaram' : 'Nao voltou', width),
   );
   if (saleReturn.reason) {
@@ -366,6 +369,12 @@ export function buildReturnReceipt(
     '',
   );
   return lines;
+}
+
+function storeCreditLine(saleReturn: SaleReturnDTO, width: number): string[] {
+  const credit = saleReturn.storeCredit ?? 0;
+  if (credit <= 0 || saleReturn.refundMethod === 'STORE_CREDIT') return [];
+  return [columns('Voltou como credito na loja', money(credit), width)];
 }
 
 export function buildPreSaleTicket(preSale: PreSaleDTO, options: ReceiptOptions = {}): string[] {

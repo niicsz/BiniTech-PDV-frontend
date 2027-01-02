@@ -85,7 +85,7 @@ export interface SaleDTO {
 
 export type SaleStatus = 'COMPLETED' | 'PARTIALLY_RETURNED' | 'RETURNED';
 
-export type RefundMethod = 'CASH' | 'PIX' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'DEBT_DEDUCTION';
+export type RefundMethod = 'CASH' | 'PIX' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'DEBT_DEDUCTION' | 'STORE_CREDIT';
 
 export interface SaleReturnDTO {
   id?: string;
@@ -97,6 +97,8 @@ export interface SaleReturnDTO {
   refundMethod?: RefundMethod;
   reason?: string;
   restocked?: boolean;
+  storeCredit?: number;
+  customerId?: string;
 }
 
 export interface CreateSaleReturnDTO {
@@ -104,6 +106,7 @@ export interface CreateSaleReturnDTO {
   refundMethod: RefundMethod;
   reason?: string;
   restock: boolean;
+  customerId?: string;
 }
 
 export interface ProductSalesSummaryDTO {
@@ -161,7 +164,7 @@ export interface PaymentDTO {
   amount: number;
 }
 
-export type PaymentMethodEnum = 'CASH' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'PIX' | 'CREDIARIO';
+export type PaymentMethodEnum = 'CASH' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'PIX' | 'CREDIARIO' | 'STORE_CREDIT';
 
 export interface ErrorDTO {
   code?: string;

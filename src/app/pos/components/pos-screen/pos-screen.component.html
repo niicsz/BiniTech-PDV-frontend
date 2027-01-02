@@ -89,7 +89,7 @@
 
       <div class="customer-chip" *ngIf="customer">
         <mat-icon>person</mat-icon>
-        <span><strong>{{ customer.name }}</strong><ng-container *ngIf="customer.phone"> · {{ customer.phone }}</ng-container></span>
+        <span><strong>{{ customer.name }}</strong><ng-container *ngIf="customer.phone"> · {{ customer.phone }}</ng-container><ng-container *ngIf="customer.storeCredit"> · Crédito na loja: R$ {{ customer.storeCredit | number:'1.2-2' }}</ng-container></span>
         <button mat-stroked-button type="button" *ngIf="customer.openCredit > 0" (click)="startReceivingCredit()">
           Deve R$ {{ customer.openCredit | number:'1.2-2' }} · Receber
         </button>

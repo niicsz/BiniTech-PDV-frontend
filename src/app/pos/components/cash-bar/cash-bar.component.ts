@@ -23,6 +23,7 @@ const METHOD_LABELS: Record<PaymentMethodEnum, string> = {
   DEBIT_CARD: 'Débito',
   PIX: 'PIX',
   CREDIARIO: 'Crediário',
+  STORE_CREDIT: 'Crédito na loja',
 };
 
 @Component({

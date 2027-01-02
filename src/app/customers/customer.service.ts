@@ -16,6 +16,28 @@ export interface CustomerAccount extends CustomerSummary {
   notes?: string | null;
   openCredit: number;
   openSales: OpenCreditSale[];
+  storeCredit?: number;
+}
+
+export interface StoreCreditEntry {
+  type: 'RETURN' | 'SALE' | 'GRANT' | 'REMOVAL';
+  amount: number;
+  saleId?: string | null;
+  reason?: string | null;
+  at: string;
+  username?: string | null;
+}
+
+export interface StoreCredit {
+  balance: number;
+  entries: StoreCreditEntry[];
+}
+
+export interface StoreCreditAdjustment {
+  operation: 'ADD' | 'REMOVE';
+  amount: number;
+  reason: string;
+  requestId: string;
 }
 
 export interface CustomerDraft {
@@ -53,6 +75,14 @@ export class CustomerService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(id)}`);
+  }
+
+  storeCredit(id: string): Observable<StoreCredit> {
+    return this.http.get<StoreCredit>(`${this.baseUrl}/${encodeURIComponent(id)}/store-credit`);
+  }
+
+  adjustStoreCredit(id: string, adjustment: StoreCreditAdjustment): Observable<StoreCredit> {
+    return this.http.post<StoreCredit>(`${this.baseUrl}/${encodeURIComponent(id)}/store-credit`, adjustment);
   }
 
   receive(saleIds: string[], method: PaymentMethodEnum, requestId: string, amount?: number): Observable<CreditReceipt> {

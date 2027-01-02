@@ -1313,6 +1313,10 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       this.paymentErrorMessage = 'Sem internet não dá para fechar a comanda. Tente de novo quando a conexão voltar.';
       return;
     }
+    if (sale.payments.some(p => p.method === 'STORE_CREDIT')) {
+      this.paymentErrorMessage = 'Sem internet não dá para usar o crédito na loja. Receba de outra forma ou espere a conexão voltar.';
+      return;
+    }
     const receipt = offlineReceipt(sale, this.cart, sale.clientSaleId ?? this.offlineQueue.newClientSaleId());
     if (!this.offlineQueue.enqueue(receipt, sale)) {
       this.paymentErrorMessage = 'Sem internet e sem espaço para guardar a venda neste aparelho. Anote a venda e lance quando a conexão voltar.';
@@ -1545,7 +1549,8 @@ export class PosScreenComponent implements OnInit, OnDestroy {
       'CREDIT_CARD': 'Cartão de Crédito',
       'DEBIT_CARD': 'Cartão de Débito',
       'PIX': 'PIX',
-      'CREDIARIO': 'Crediário / Fiado'
+      'CREDIARIO': 'Crediário / Fiado',
+      'STORE_CREDIT': 'Crédito na loja'
     };
     return labels[method] || method;
   }

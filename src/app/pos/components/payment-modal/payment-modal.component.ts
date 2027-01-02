@@ -159,6 +159,11 @@ import { TwoDecimalsDirective } from '../../touch/two-decimals.directive';
                 <mat-icon>{{ m.icon }}</mat-icon>
                 {{ m.label }}
               </button>
+              <button mat-stroked-button type="button" class="method-btn" *ngIf="storeCreditLeft() > 0"
+                      [class.active]="selectedMethod === 'STORE_CREDIT'" (click)="selectMethod('STORE_CREDIT')">
+                <mat-icon>redeem</mat-icon>
+                Crédito na loja (R$ {{ storeCreditLeft() | number:'1.2-2' }})
+              </button>
             </div>
 
             <div class="amount-section" *ngIf="selectedMethod">
@@ -899,8 +904,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
     this.crediarioError = '';
     this.cashFromBills = false;
     this.selectedMethod = method;
-    const remaining = this.getRemaining();
-    this.currentAmount = remaining > 0 ? round2(remaining) : this.finalTotal();
+    this.currentAmount = method === 'STORE_CREDIT' ? this.storeCreditUsable() : this.getRemaining() || this.finalTotal();
 
     setTimeout(() => {
       if (method === 'CREDIARIO') {
@@ -917,12 +921,16 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
 
   onCustomerNameChange(value: string): void {
     this.account = null;
+    this.dropStoreCredit();
     this.names.next(value.trim());
   }
 
   onPhoneChange(value: string): void {
     this.customerPhone = formatPhoneInput(value);
-    if (this.account?.phone && phoneDigits(this.account.phone) !== phoneDigits(value)) this.account = null;
+    if (this.account?.phone && phoneDigits(this.account.phone) !== phoneDigits(value)) {
+      this.account = null;
+      this.dropStoreCredit();
+    }
     this.phoneOwner = null;
     this.phones.next(this.customerPhone);
   }
@@ -939,6 +947,7 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
   }
 
   private useAccount(account: CustomerAccount): void {
+    if (this.account?.id !== account.id) this.dropStoreCredit();
     this.account = account;
     this.customerName = account.name;
     this.customerPhone = account.phone ?? this.customerPhone;
@@ -975,6 +984,23 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
     return false;
   }
 
+  storeCreditLeft(): number {
+    return Math.max(0, round2((this.account?.storeCredit ?? 0) - this.storeCreditInUse()));
+  }
+
+  private storeCreditUsable(): number {
+    return Math.min(this.storeCreditLeft(), this.getRemaining());
+  }
+
+  private storeCreditInUse(): number {
+    return this.payments.filter(p => p.method === 'STORE_CREDIT').reduce((sum, p) => sum + p.amount, 0);
+  }
+
+  private dropStoreCredit(): void {
+    this.payments = this.payments.filter(p => p.method !== 'STORE_CREDIT');
+    if (this.selectedMethod === 'STORE_CREDIT') this.selectedMethod = null;
+  }
+
   isPhoneValid(): boolean {
     return !this.customerPhone.trim() || isCompletePhone(this.customerPhone);
   }
@@ -992,6 +1018,11 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
       return;
     }
     this.crediarioError = '';
+    this.creditError = '';
+    if (this.selectedMethod === 'STORE_CREDIT' && round2(this.currentAmount) > this.storeCreditUsable()) {
+      this.creditError = `Dá para usar até R$ ${this.storeCreditUsable().toFixed(2).replace('.', ',')} de crédito nesta venda.`;
+      return;
+    }
 
     this.payments.push({
       method: this.selectedMethod,
@@ -1063,7 +1094,8 @@ export class PaymentModalComponent implements AfterViewInit, OnInit, OnChanges {
       'CREDIT_CARD': 'credit_card',
       'DEBIT_CARD': 'credit_card',
       'PIX': 'pix',
-      'CREDIARIO': 'account_balance_wallet'
+      'CREDIARIO': 'account_balance_wallet',
+      'STORE_CREDIT': 'redeem'
     };
     return icons[method] || 'payment';
   }

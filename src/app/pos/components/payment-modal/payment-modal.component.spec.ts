@@ -39,7 +39,7 @@ describe('PaymentModalComponent', () => {
     fixture.detectChanges();
   });
 
-  function pay(method: 'CASH' | 'PIX' | 'CREDIT_CARD' | 'CREDIARIO', amount: number): void {
+  function pay(method: 'CASH' | 'PIX' | 'CREDIT_CARD' | 'CREDIARIO' | 'STORE_CREDIT', amount: number): void {
     modal.selectMethod(method);
     modal.currentAmount = amount;
     modal.addPayment();
@@ -51,6 +51,44 @@ describe('PaymentModalComponent', () => {
     expect(modal.getTotalChange()).toBe(50);
     await modal.confirmAll();
     expect(confirmed).toEqual([{ payments: [{ method: 'CASH', amount: 100 }], discount: 0, surcharge: 0 }]);
+  });
+
+  function identify(id: string, storeCredit: number): void {
+    modal['useAccount']({ id, name: 'Ana', phone: '(11) 98888-7777', openCredit: 0, openSales: [], storeCredit });
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+  }
+
+  it('usa o crédito do cliente e deixa o resto para outra forma', async () => {
+    expect(fixture.nativeElement.textContent).not.toContain('Crédito na loja');
+    identify('ana', 30);
+    expect(fixture.nativeElement.textContent).toContain('Crédito na loja (R$ 30');
+    modal.selectMethod('STORE_CREDIT');
+    expect(modal.currentAmount).toBe(30);
+    modal.currentAmount = 30.01;
+    modal.addPayment();
+    expect(modal.payments).toEqual([]);
+    expect(modal.creditError).toContain('até R$ 30,00');
+    pay('STORE_CREDIT', 30);
+    expect(modal.storeCreditLeft()).toBe(0);
+    pay('CASH', 50);
+    expect(modal.getTotalChange()).toBe(30);
+    await modal.confirmAll();
+    expect(confirmed[0]).toMatchObject({
+      customerId: 'ana',
+      payments: [{ method: 'STORE_CREDIT', amount: 30 }, { method: 'CASH', amount: 50 }],
+    });
+  });
+
+  it('não usa mais crédito do que falta pagar e tira o crédito ao trocar de cliente', () => {
+    identify('ana', 80);
+    pay('CASH', 20);
+    modal.selectMethod('STORE_CREDIT');
+    expect(modal.currentAmount).toBe(30);
+    modal.addPayment();
+    expect(modal.getRemaining()).toBe(0);
+    identify('bia', 5);
+    expect(modal.payments).toEqual([{ method: 'CASH', amount: 20 }]);
   });
 
   it('soma as notas tocadas e mostra o troco antes de adicionar', () => {
