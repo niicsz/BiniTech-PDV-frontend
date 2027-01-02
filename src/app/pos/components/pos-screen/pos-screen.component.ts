@@ -48,6 +48,7 @@ import { FiscalFeatureService } from '../../../fiscal/fiscal-feature.service';
 import { MatrixReceiptComponent } from '../../../shared/receipt/matrix-receipt.component';
 import { buildSaleReceipt, printMatrix } from '../../../shared/receipt/matrix-receipt';
 import { cleanDocument } from '../../../shared/utils/documento';
+import { WhatsappSendComponent } from '../../../shared/whatsapp/whatsapp-send.component';
 import { PromotionService } from '../../../promotions/promotion.service';
 import { ApprovalAction, ApprovalService } from '../../../approvals/approval.service';
 import { ManagerApprovalService } from '../../../approvals/manager-approval.service';
@@ -81,7 +82,7 @@ interface PixSaleContext {
   imports: [
     TouchProductsComponent, NumericKeypadComponent,
     CommonModule, FormsModule, RouterLink, CartTableComponent, PaymentModalComponent, MatrixReceiptComponent, CashBarComponent, OfflineSalesBarComponent, PixChargeModalComponent, ManagerPinDialogComponent,
-    CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent, LastSaleDialogComponent,
+    CustomerPickerComponent, ReceiveCreditComponent, PosHelpComponent, LastSaleDialogComponent, WhatsappSendComponent,
     MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatChipsModule
   ],
   templateUrl: './pos-screen.component.html',
@@ -243,6 +244,10 @@ export class PosScreenComponent implements OnInit, OnDestroy {
   get canRequestNfce(): boolean {
     const status = this.nfce?.status;
     return status === 'AWAITING_REQUEST' || status === 'REJECTED' || (!this.nfce && this.nfcePollAttempts >= 5);
+  }
+
+  get waitingNfce(): boolean {
+    return this.canIssueNfce && (!this.nfce || this.nfce.status === 'PENDING') && !this.canRequestNfce;
   }
 
   private watchNfce(saleId: string): void {
