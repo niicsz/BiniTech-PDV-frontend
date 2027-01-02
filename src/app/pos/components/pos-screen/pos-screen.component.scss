@@ -534,6 +534,10 @@
   animation: scaleIn 0.25s ease;
   display: flex;
   flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+
+  app-whatsapp-send { margin: 14px 24px 8px; }
 }
 
 .success-banner {
@@ -587,7 +591,6 @@
 }
 
 .receipt-print-area {
-  background: var(--surface);
   padding: 24px;
 }
 
@@ -747,7 +750,6 @@
   gap: 8px;
   margin: 0;
   padding: 14px 24px 0;
-  background: var(--surface);
   font-size: 16px;
   font-weight: 700;
   color: var(--text);
@@ -781,7 +783,6 @@
   display: flex;
   gap: 12px;
   padding: 16px 24px 24px;
-  background: var(--surface);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
   border-top: 1px solid var(--border);
 }
@@ -1367,7 +1368,7 @@
 }
 
 .nfce-panel {
-  margin: 12px 0 4px;
+  margin: 12px 24px 4px;
   padding: 14px 16px;
   border: 1.5px dashed var(--border);
   border-radius: var(--radius-md);

@@ -1,6 +1,16 @@
 {
   "news": [
     {
+      "id": "nota-e-fiado-no-whatsapp",
+      "date": "2027-01-02",
+      "title": "Nota e fiado pelo WhatsApp",
+      "text": "Sem impressora? Depois da venda, digite o WhatsApp do cliente e envie a nota com a mensagem pronta. Se a loja não emite nota, vai o comprovante. Em Devedores e em Clientes, o botão Lembrar no WhatsApp abre a mensagem do fiado já escrita.",
+      "link": {
+        "label": "Abrir a Frente de Caixa",
+        "route": "/pdv"
+      }
+    },
+    {
       "id": "cancelar-ultima-venda",
       "date": "2026-12-30",
       "title": "Cancelar a última venda no caixa",
@@ -226,12 +236,13 @@
     {
       "id": "fiado",
       "title": "Vender e receber no fiado",
-      "keywords": "crediário devedores receber dívida parte cliente caderno",
+      "keywords": "crediário devedores receber dívida parte cliente caderno whatsapp cobrança lembrete",
       "steps": [
         "Na venda, escolha Crediário (F10) e informe o nome e o telefone do cliente, ou identifique o cliente antes com o F1.",
         "Para receber, aperte F1 no caixa, escolha o cliente e clique em Receber. Também dá para receber pela tela Devedores.",
         "Se o cliente pagar só uma parte, digite o valor recebido. O resto continua em aberto.",
-        "O fiado recebido entra no fechamento do caixa de quem recebeu."
+        "O fiado recebido entra no fechamento do caixa de quem recebeu.",
+        "Para lembrar o cliente, clique em Lembrar no WhatsApp na tela Devedores ou em Clientes. A mensagem abre pronta com as datas e o total, e você confere antes de enviar."
       ],
       "link": {
         "label": "Ver devedores",
@@ -324,11 +335,12 @@
     {
       "id": "nfce",
       "title": "Emitir NFC-e",
-      "keywords": "nota fiscal nfce sefaz certificado a1 csc cpf na nota",
+      "keywords": "nota fiscal nfce sefaz certificado a1 csc cpf na nota whatsapp impressora",
       "steps": [
         "Em Nota Fiscal, preencha os dados fiscais da loja, envie o certificado digital A1 e informe o CSC.",
         "Escolha se a nota sai sozinha ao finalizar a venda ou só quando o cliente pedir.",
-        "Para o CPF na nota, informe na hora do pagamento."
+        "Para o CPF na nota, informe na hora do pagamento.",
+        "Sem impressora, digite o WhatsApp do cliente na tela que aparece depois da venda e clique em Enviar nota. Para uma venda antiga, abra a venda em Vendas."
       ],
       "link": {
         "label": "Abrir Nota Fiscal",

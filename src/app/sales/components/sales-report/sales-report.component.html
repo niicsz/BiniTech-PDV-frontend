@@ -394,5 +394,7 @@
       </div>
       <p class="nfce-message" *ngIf="nfceMessage">{{ nfceMessage }}</p>
     </div>
+
+    <app-whatsapp-send *ngIf="!nfceLoading" [sale]="selectedSale" [nfce]="nfce" [waitingNfce]="nfce?.status === 'PENDING'"></app-whatsapp-send>
   </dialog>
 </div>

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -7,8 +7,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { SaleService } from '../../../pos/services/sale.service';
 import { SaleDTO } from '../../../shared/models/api.models';
-import { DebtorGroup, OpenCreditSale, cents, debtorGroups, openCreditOf, phoneDigits, receiptMessage, toOpenCreditSale } from '../../../customers/customer-rules';
+import { DebtorGroup, OpenCreditSale, cents, debtorGroups, openCreditOf, receiptMessage, toOpenCreditSale } from '../../../customers/customer-rules';
 import { CreditReceipt } from '../../../customers/customer.service';
+import { creditReminder, whatsappUrl } from '../../../shared/whatsapp/whatsapp-message';
+import { StoreService } from '../../../stores/store.service';
 import { ReceiveCreditComponent } from '../../../customers/receive-credit.component';
 
 @Component({
@@ -76,19 +78,20 @@ import { ReceiveCreditComponent } from '../../../customers/receive-credit.compon
                 <div class="debtor-phone" *ngIf="debtor.phone">
                   <mat-icon class="phone-icon">phone</mat-icon>
                   <span>{{ debtor.phone }}</span>
-                  <a [href]="'https://wa.me/55' + phoneDigits(debtor.phone)"
-                     target="_blank" class="whatsapp-link" title="Enviar mensagem no WhatsApp">
-                    <mat-icon class="whatsapp-icon">chat</mat-icon>
-                  </a>
                 </div>
               </div>
             </div>
             <div class="debtor-total">
               <span class="total-label">Total devido</span>
               <strong class="total-amount">R$ {{ debtor.total | number:'1.2-2' }}</strong>
-              <button mat-flat-button color="primary" type="button" (click)="receive(debtor)">
-                <mat-icon>payments</mat-icon> Receber
-              </button>
+              <div class="debtor-actions">
+                <button mat-flat-button color="primary" type="button" (click)="receive(debtor)">
+                  <mat-icon>payments</mat-icon> Receber
+                </button>
+                <a mat-stroked-button target="_blank" rel="noopener noreferrer" [href]="reminderUrl(debtor)">
+                  <mat-icon>chat</mat-icon> Lembrar no WhatsApp
+                </a>
+              </div>
             </div>
           </div>
 
@@ -271,20 +274,6 @@ import { ReceiveCreditComponent } from '../../../customers/receive-credit.compon
       height: 16px;
       width: 16px;
     }
-    .whatsapp-link {
-      display: inline-flex;
-      align-items: center;
-      margin-left: 4px;
-      color: #25d366;
-      text-decoration: none;
-      transition: transform 0.2s;
-    }
-    .whatsapp-link:hover { transform: scale(1.15); }
-    .whatsapp-icon {
-      font-size: 18px;
-      height: 18px;
-      width: 18px;
-    }
     .debtor-total {
       text-align: right;
     }
@@ -416,7 +405,7 @@ import { ReceiveCreditComponent } from '../../../customers/receive-credit.compon
       margin: 0;
     }
 
-    .debtor-total button { margin-top: 8px; }
+    .debtor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .receipt-note { position: fixed; left: 50%; bottom: 24px; z-index: 900; transform: translateX(-50%); margin: 0; padding: 12px 18px;
       border-radius: var(--radius); background: var(--text); color: var(--surface); font-weight: 600; }
 
@@ -436,8 +425,9 @@ export class DebtorsListComponent implements OnInit {
   loading = true;
   receiving: { name: string; sales: OpenCreditSale[] } | null = null;
   receiptNote = '';
-  readonly phoneDigits = phoneDigits;
   readonly debtOf = openCreditOf;
+
+  private readonly stores = inject(StoreService);
 
   constructor(private saleService: SaleService) {}
 
@@ -461,6 +451,10 @@ export class DebtorsListComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  reminderUrl(debtor: DebtorGroup): string {
+    return whatsappUrl(debtor.phone, creditReminder(debtor.name, debtor.sales.map(toOpenCreditSale), this.stores.current()?.name));
   }
 
   receive(debtor: DebtorGroup, only?: SaleDTO): void {

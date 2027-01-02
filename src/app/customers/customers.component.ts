@@ -11,6 +11,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Subject, catchError, debounceTime, of, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../auth/services/auth.service';
 import { formatDocument } from '../shared/utils/documento';
+import { creditReminder, whatsappUrl } from '../shared/whatsapp/whatsapp-message';
+import { StoreService } from '../stores/store.service';
 import { CustomerFormComponent } from './customer-form.component';
 import { receiptMessage } from './customer-rules';
 import { CreditReceipt, CustomerAccount, CustomerService, CustomerSummary, customerErrorMessage } from './customer.service';
@@ -76,6 +78,7 @@ const PAGE_LIMIT = 100;
                       <div class="actions">
                         @if (a.openCredit > 0) {
                           <button mat-flat-button color="primary" type="button" (click)="receiving.set(true)">Receber fiado</button>
+                          <a mat-stroked-button target="_blank" rel="noopener noreferrer" [href]="reminderUrl(a)">Lembrar no WhatsApp</a>
                         }
                         <button mat-stroked-button type="button" (click)="editing.set(true)">Editar</button>
                         @if (canDelete && a.openCredit === 0) {
@@ -124,6 +127,7 @@ const PAGE_LIMIT = 100;
 })
 export class CustomersComponent implements OnInit {
   private readonly service = inject(CustomerService);
+  private readonly stores = inject(StoreService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -161,6 +165,10 @@ export class CustomersComponent implements OnInit {
         this.error.set('');
         this.customers.set(found);
       });
+  }
+
+  reminderUrl(account: CustomerAccount): string {
+    return whatsappUrl(account.phone, creditReminder(account.name, account.openSales, this.stores.current()?.name));
   }
 
   startAdding(): void {
