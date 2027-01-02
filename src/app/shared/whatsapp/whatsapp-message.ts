@@ -28,9 +28,8 @@ export function whatsappUrl(phone: string | null | undefined, text: string): str
 export function creditReminder(customer: string | null | undefined, sales: OpenCreditSale[], store?: string | null): string {
   const oldestFirst = [...sales].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   const total = cents(sales.reduce((sum, sale) => sum + sale.amount, 0));
-  const from = clean(store);
   return [
-    `${greeting(customer)}${from ? ` Aqui é ${from}.` : ''}`,
+    opening(customer, store),
     `Passando para lembrar do seu fiado, que está em *${brl(total)}*:`,
     '',
     ...limited(oldestFirst.map(sale => `• ${day(sale.timestamp)}: ${brl(sale.amount)}`), 'compra', 'compras'),
@@ -40,11 +39,10 @@ export function creditReminder(customer: string | null | undefined, sales: OpenC
 }
 
 export function nfceMessage(nfce: NfceDocument, customer?: string | null, store?: string | null): string {
-  const from = clean(store);
   const number = nfce.numero ? ` nº ${nfce.numero}` : '';
   const total = nfce.total ? `, no valor de *${brl(nfce.total)}*` : '';
   const lines = [
-    `${greeting(customer)}${from ? ` Aqui é ${from}.` : ''} Obrigado pela compra.`,
+    `${opening(customer, store)} Obrigado pela compra.`,
     `Aqui está a sua nota fiscal (NFC-e${number})${total}:`,
     '',
     ...nfceAddress(nfce),
@@ -94,9 +92,11 @@ function limited(lines: string[], one: string, many: string): string[] {
   return [...lines.slice(0, MAX_LINES), `e mais ${left} ${left === 1 ? one : many}`];
 }
 
-function greeting(customer: string | null | undefined): string {
+function opening(customer: string | null | undefined, store: string | null | undefined): string {
   const name = clean(customer);
-  return name && name !== NO_NAME ? `Olá, ${name}!` : 'Olá!';
+  const from = clean(store);
+  const hello = name && name !== NO_NAME ? `Olá, ${name}!` : 'Olá!';
+  return from ? `${hello} Aqui é ${from}.` : hello;
 }
 
 function clean(value: string | null | undefined): string {
