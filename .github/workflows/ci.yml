@@ -85,6 +85,9 @@ jobs:
       - name: Testes dos avisos e da impressão de pedidos
         run: npm run test:pedidos
 
+      - name: Testes das mensagens do WhatsApp
+        run: npm run test:whatsapp
+
       - name: Test manager approval
         run: npm run test:liberacao
 

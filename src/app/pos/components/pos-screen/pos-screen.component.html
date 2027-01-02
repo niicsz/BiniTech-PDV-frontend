@@ -304,6 +304,9 @@
       <p class="nfce-error" *ngIf="nfceError">{{ nfceError }}</p>
     </div>
 
+    <app-whatsapp-send *ngIf="lastSale && !offlineSale" [sale]="lastSale" [nfce]="nfce" [waitingNfce]="waitingNfce"
+                       [storeName]="fiscalIssuer?.nomeFantasia ?? null"></app-whatsapp-send>
+
     <p class="receipt-question" *ngIf="receiptMode() === 'ASK' && !receiptPrinted">Imprimir o comprovante?</p>
     <p class="receipt-question done" *ngIf="receiptPrinted"><mat-icon>print</mat-icon> Comprovante enviado para a impressora.</p>
     <div class="receipt-actions">

@@ -20,6 +20,7 @@ import {
 import { FiscalFeatureService } from '../../../fiscal/fiscal-feature.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { MatrixReceiptComponent } from '../../../shared/receipt/matrix-receipt.component';
+import { WhatsappSendComponent } from '../../../shared/whatsapp/whatsapp-send.component';
 import { ProductOutflowComponent } from '../product-outflow/product-outflow.component';
 import { SalesResultComponent, SalesResultView } from '../sales-result/sales-result.component';
 import { ProductUnit, formatQuantity, isWeighed, roundQuantity } from '../../../shared/utils/quantity';
@@ -53,7 +54,7 @@ type ReportTab = 'sales' | 'products' | SalesResultView;
     CommonModule, FormsModule, RouterLink,
     MatCardModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatChipsModule, MatrixReceiptComponent, SalesResultComponent, ProductOutflowComponent,
-    CustomerPickerComponent
+    CustomerPickerComponent, WhatsappSendComponent
   ],
   templateUrl: './sales-report.component.html',
   styleUrls: ['./sales-report.component.scss']
